@@ -3,7 +3,7 @@
 [**Open the live car showroom →**](https://nicolas-found42.github.io/carmodels/)
 Browse the cars, choose a game, and drag to look around each model. No installation or GitHub knowledge needed.
 
-1,435 recovered cars from six racing games — browsable as an editable dealership, inspectable as source geometry, and reproducible from disc by pinned, self-checking verifiers. Everything runs offline: models, three.js r182, and catalogs are committed, no npm install, no CDN.
+1,307 recovered cars from five racing games — browsable as an editable dealership, inspectable as source geometry, and reproducible from disc by pinned, self-checking verifiers. Everything runs offline: models, three.js r182, and catalogs are committed, no npm install, no CDN.
 
 ![Dealership showroom](docs/screenshots/dealership.png)
 
@@ -25,7 +25,7 @@ python3 -m http.server 8080 --directory dealership
 
 ### Dealership — the editable edition
 
-[`dealership.html`](dealership/dealership.html) is the default app: 1,435 cars across six games, each an independent editable GLB with catalog metadata, in-game performance bars, native paint presets where recovered, and a Blender-tested edit/export roundtrip. Search by name/year/code, filter by game and variant, orbit/zoom/pan, download any car as `.glb`.
+[`dealership.html`](dealership/dealership.html) is the default app: 1,307 cars across five games, each an independent editable GLB with catalog metadata, in-game performance bars, native paint presets where recovered, and a Blender-tested edit/export roundtrip. Search by name/year/code, filter by game and variant, orbit/zoom/pan, download any car as `.glb`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dealership-views-dark.gif">
@@ -58,7 +58,7 @@ The game/variant phrase box (`Find game and variant`) runs through the library s
 python3 tools/serve_library.py --port 8081
 ```
 
-Exact game and variant phrases ("Redline mods", "GT night", "everything") match on the server with no network access. Other wording is sent, with the catalog's game/variant counts, to the TypeSafe model through OpenRouter, which needs `typesafe-sdk` importable by that Python and `OPENROUTER_API_KEY` in its environment; without them the server says so at startup and in the page. Uncertain answers never change the filters.
+Exact game and variant phrases ("GT night", "MCLA stock", "everything") match on the server with no network access. Other wording is sent, with the catalog's game/variant counts, to the TypeSafe model through OpenRouter, which needs `typesafe-sdk` importable by that Python and `OPENROUTER_API_KEY` in its environment; without them the server says so at startup and in the page. Uncertain answers never change the filters.
 
 Optional dev environment: `pyproject.toml` pins the guarded extras (Pillow, numpy, ruff, `typesafe-sdk`) as uv dependency groups; checks run on stdlib only and never need it.
 
@@ -69,18 +69,17 @@ source .venv/bin/activate   # uv sync does not activate; without this,
 python tools/serve_library.py --port 8081   # uses the venv python
 ```
 
-## The corpus — six games, 1,435 cars
+## The corpus — five games, 1,307 cars
 
 | Game | Cars | Source |
 | --- | --- | --- |
 | Ford Racing 2 (PS2, SLES-51705) | 35 | `games/ford-racing-2/` — verbatim extraction + hash-verified `recovered/` manifests |
 | Gran Turismo (PS1, SCUS-94194) | 342 | `games/gran-turismo/` — `model.car`/`textures.tex` day/night/arcade pairs, `CARINF.DAT` metadata |
 | Gran Turismo 4 (PS2, SCES-51719) | 730 | `games/gran-turismo-4/` — RoFS `GT4.VOL` volume, SpecDB joins, preview renders |
-| Redline (Mac) | 128 | `games/redline/` — mesh + texture recovery with tamper-controlled decoders |
 | Midnight Club 3: Remix (PS2) | 94 | `games/midnight-club-3-remix/` — decoded models with preview geometry |
 | Midnight Club: Los Angeles (X360) | 106 | `games/midnight-club-los-angeles/` — RPF3/LZX resources, RSC5 decoding, catalog names |
 
-Each game tree keeps the same shape: `cars/` source tree, per-game README indexing tools/notes/evidence, and hash-pinned manifests. Evidence locations vary by game — GT4 keeps source identity under `cars/provenance/`, Redline under `research/evidence/redline-extraction/` and `research/evidence/redline-library/`; each game's README names its exact paths. Disc images and private inputs stay local and ignored; receipts pin their SHA-256 so a verifier refuses the wrong input. See [ADR 0003](docs/adr/0003-game-sources-live-under-games.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Each game tree keeps the same shape: `cars/` source tree, per-game README indexing tools/notes/evidence, and hash-pinned manifests. Each game's README lists its evidence paths. Disc images and private inputs stay local and ignored; receipts pin their SHA-256 so a verifier refuses the wrong input. See [ADR 0003](docs/adr/0003-game-sources-live-under-games.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Repository layout
 

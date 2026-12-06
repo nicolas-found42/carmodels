@@ -158,20 +158,6 @@ files. It also runs in the normal check suite, so an unrecompiled model or catal
 `tools/check.sh --only test_build_dealership,dealership_freshness,dealership_roundtrip` runs
 the focused editing checks with complete retained logs.
 
-Redline static exports are added with `python3 tools/import_redline_dealership.py`, then
-`python3 tools/build_dealership.py`. The importer verifies every indexed GLB hash, size,
-source identity and static profile before changing working files. Repeat imports preserve
-existing models and catalog edits; `--upgrade-unedited` refreshes only exact copies of
-recorded sources while retaining original import provenance. Editable identifiers begin
-with `REDLINE_` and include a digest of the complete source configuration identity.
-
-Redline names are literal native configuration names. Base-game and add-on configurations
-remain separate variants. Their performance and body categories remain unknown; conversion
-limits travel with each entry. Both viewers use the static GLB scene and embedded textures.
-Game, source-variant and literal-name filters work offline. The optional TypeSafe semantic
-filter can interpret Redline base-game or add-on requests, with unsupported restrictions and
-uncertain/provider-failure answers leaving the current filter unchanged.
-
 Gran Turismo 4 previews are added with `python3 tools/import_gt4_catalog.py`, then
 `python3 tools/import_gt4_dealership.py` and `python3 tools/build_dealership.py`. The source
 catalog publishes `public/gran-turismo-4/previews/<code>.glb` (static showroom model with decoded
@@ -286,7 +272,7 @@ material names, menu-icon pixels or differences between native variants.
 Current scalar body-paint channels cover direct opaque untextured MC3 carpaint
 materials and MCLA AmbientCarPaint materials. Native RGB vectors use the documented
 static PBR interpretation; original colour space, shader response and finish formulas
-remain unresolved. GT1, Ford, GT4 and Redline retain their recovered material/texture
+remain unresolved. GT1, Ford and GT4 retain their recovered material/texture
 presets. Cross-car palette correspondence, player-MCLA channels, composite MC3 panels
 and additional paint/finish channels stay unavailable until recovered. The controls
 state each loaded model's limits; edited GLBs determine which choices are available.

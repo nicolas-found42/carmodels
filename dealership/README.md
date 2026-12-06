@@ -1,6 +1,6 @@
 # Ford Racing 2 — Car Model Explorer
 
-Local three.js viewers for Ford Racing 2, Gran Turismo, Redline, Midnight Club 3 Remix and Gran Turismo 4. Two independent showcases: `recovered.html` displays the recovered source models; `dealership.html` displays an editable dealership edition. `index.html` redirects to the dealership. Ford Racing 2 retains the 35-car reference corpus; the other games have separate catalogs and documented decoding limits.
+Local three.js viewers for Ford Racing 2, Gran Turismo, Gran Turismo 4, Midnight Club 3 Remix and Midnight Club: Los Angeles. Two independent showcases: `recovered.html` displays the recovered source models; `dealership.html` displays an editable dealership edition. `index.html` redirects to the dealership. Ford Racing 2 retains the 35-car reference corpus; the other games have separate catalogs and documented decoding limits.
 
 ## Run
 

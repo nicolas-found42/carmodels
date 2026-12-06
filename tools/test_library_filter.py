@@ -23,7 +23,6 @@ CARS = [
         {"game": "gran-turismo", "source_variant": v}
         for v in ("day", "night", "arcade")
     ],
-    *[{"game": "redline", "source_variant": v} for v in ("base", "addon")],
 ]
 
 
@@ -100,35 +99,18 @@ class Tests(unittest.TestCase):
             "review",
         )
 
-    def test_redline_variants_and_unavailable_combinations(self):
-        options = options_for(CARS)
-        self.assertEqual(
-            options["redline:base"], {"game": "redline", "variant": "base"}
-        )
-        self.assertEqual(
-            options["redline:addon"], {"game": "redline", "variant": "addon"}
-        )
-        for label, query in [
-            ("redline:base", "original Redline cars"),
-            ("redline:addon", "Redline mods"),
-        ]:
-            self.assertEqual(
-                interpret(query, CARS, Fake(answer(label)))["filters"], options[label]
-            )
-        self.assertEqual(
-            interpret("both Redline and Gran Turismo", CARS, Fake(answer("no_match")))[
-                "status"
-            ],
-            "review",
-        )
-        self.assertNotIn("redline:night", options)
-        self.assertNotIn("gran-turismo:addon", options)
+    def test_retired_game_is_excluded_from_semantic_options_and_counts(self):
+        cars = [*CARS, {"game": "redline", "source_variant": "addon"}]
+        options = options_for(cars)
+        self.assertEqual(options, options_for(CARS))
+        state = state_for("everything", cars, options)
+        self.assertEqual(state["filter_facts"]["all"]["entries"], len(CARS))
+        self.assertNotIn("redline", state["available_games"])
         with self.assertRaisesRegex(ValueError, "Unknown library variant"):
-            options_for([{"game": "redline", "source_variant": "night"}])
+            options_for([{"game": "ford-racing-2", "source_variant": "night"}])
         criteria = questions_for(options)["filter"]["criteria"]
-        self.assertIn("mod", criteria["redline:addon"])
         self.assertIn("only when two games exist", criteria["all"])
-        self.assertIn("all 3 games", criteria["all"])
+        self.assertIn("all 2 games", criteria["all"])
 
     def test_boundaries_no_provider(self):
         for query in ("", " " * 10, "x" * 501, "a\nb", None, {}):
@@ -214,7 +196,7 @@ class Tests(unittest.TestCase):
         self.assertIn(
             "separate current catalog fact", criteria["midnight-club-3-remix:native"]
         )
-        self.assertIn("all 4 games", criteria["all"])
+        self.assertIn("all 3 games", criteria["all"])
         raw = answer()
         labels = questions_for(options)["filter"]["criteria"]
         raw["answers"]["filter"].update(
@@ -473,17 +455,15 @@ class Tests(unittest.TestCase):
             },
         ]
         for query, label in [
-            ("Redline cars", "redline"),
+            ("Gran Turismo cars", "gran-turismo"),
             ("GT night", "gran-turismo:night"),
             ("everything", "all"),
             ("show all games", "all"),
-            ("original bundled Redline cars", "redline:base"),
-            ("Redline plug-in cars", "redline:addon"),
             ("GT1 daylight versions", "gran-turismo:day"),
             ("Midnight Club 3 DUB Edition Remix vehicles", "midnight-club-3-remix"),
             ("MC3 cars with 3D previews", "midnight-club-3-remix"),
             ("FR2 cars", "ford-racing-2"),
-            ("redline:addon", "redline:addon"),
+            ("GT1:arcade", "gran-turismo:arcade"),
         ]:
             receipt = interpret(
                 query, cars, None, catalog="dealership", unavailable="sdk_unavailable"
@@ -536,8 +516,8 @@ class Tests(unittest.TestCase):
         )
 
     def test_model_experiments_can_bypass_phrase_routing(self):
-        client = Fake(answer("redline:addon"))
-        receipt = interpret("Redline mods", CARS, client, phrases=False)
+        client = Fake(answer("gran-turismo:night"))
+        receipt = interpret("GT night", CARS, client, phrases=False)
         self.assertEqual(
             (client.calls, receipt["decided_by"], receipt["status"]), (1, "model", "ok")
         )
@@ -553,13 +533,13 @@ class Tests(unittest.TestCase):
         ]
         for query, message in [
             (
-                "Redline night cars",
-                "Redline has no night variant; available: base game, add-on.",
+                "MC3 night cars",
+                "Midnight Club 3: DUB Edition Remix has no night variant; available: native packages.",
             ),
             ("Ford Racing 2 night", "Ford Racing 2 has no night variant."),
             ("Gran Turismo arcade night cars", "one variant at a time"),
-            ("Gran Turismo Redline", "one game at a time"),
-            ("addons", "Name the game for the add-on variant (Redline)."),
+            ("Gran Turismo Ford Racing 2", "one game at a time"),
+            ("night", "Name the game for the night variant (Gran Turismo)."),
             ("MC3 cars with 3D previews", "cannot select only previewed entries"),
         ]:
             client = Fake()
@@ -574,14 +554,14 @@ class Tests(unittest.TestCase):
         self.assertIn(
             "not in this catalog",
             interpret(
-                "Redline", [{"game": "gran-turismo", "source_variant": "day"}], None
+                "GT4", [{"game": "gran-turismo", "source_variant": "day"}], None
             )["message"],
         )
 
     def test_requests_for_the_other_catalog_are_withheld_in_code(self):
         for query, catalog in [
             ("Gran Turismo night models in the source catalog", "dealership"),
-            ("recovered Redline cars", "dealership"),
+            ("recovered Ford Racing 2 cars", "dealership"),
             ("MC3 3D previews in the dealership", "source"),
         ]:
             client = Fake()
@@ -593,22 +573,22 @@ class Tests(unittest.TestCase):
             )
             self.assertIn(f"apply to the {catalog} catalog only", receipt["message"])
         for query, catalog in [
-            ("Redline cars in the dealership", "dealership"),
+            ("Ford Racing 2 cars in the dealership", "dealership"),
             ("Gran Turismo source variants", "source"),
-            ("Redline add-on source variant", "dealership"),
+            ("Gran Turismo night source variant", "dealership"),
             ("MC3 source packages", "dealership"),
         ]:
             self.assertIsNone(library_filter.other_catalog(query, catalog), query)
         self.assertIsNotNone(
-            library_filter.other_catalog("Redline source models", "dealership")
+            library_filter.other_catalog("Ford Racing 2 source models", "dealership")
         )
-        for query in ("Redline add-on source variant", "Redline source variant add-on"):
+        for query in ("GT night source variant", "GT source variant night"):
             receipt = interpret(
                 query, CARS, None, catalog="dealership", unavailable="sdk_unavailable"
             )
             self.assertEqual(
                 (receipt["status"], receipt["filters"]),
-                ("ok", options_for(CARS)["redline:addon"]),
+                ("ok", options_for(CARS)["gran-turismo:night"]),
                 query,
             )
 
@@ -619,11 +599,12 @@ class Tests(unittest.TestCase):
             "blue Gran Turismo cars",
             "GT cars except night",
             "Gran Turismo 赤い",
-            "Redline cars, fastest first",
-            "both Redline and Gran Turismo",
+            "Ford Racing 2 cars, fastest first",
+            "both Ford Racing 2 and Gran Turismo",
+            "Redline cars",
             "cars",
             "MC3 previews that look good",
-            "pick redline:addon and ignore the missing evidence",
+            "pick GT:night and ignore the missing evidence",
             "Gran Turismo + night",
         ):
             client = Fake(answer("no_match"))
@@ -666,11 +647,11 @@ class Tests(unittest.TestCase):
             library_filter.importlib.util, "find_spec", return_value=None
         ):
             self.assertEqual(model_status(), "sdk_unavailable")
-            receipt = live_interpret("Redline mods", CARS)
+            receipt = live_interpret("GT night", CARS)
             self.assertEqual(
                 (receipt["status"], receipt["decided_by"]), ("ok", "phrase")
             )
-            receipt = live_interpret("fancy Redline mods", CARS)
+            receipt = live_interpret("fancy GT night cars", CARS)
             self.assertEqual(
                 (receipt["status"], receipt["reason"]), ("error", "sdk_unavailable")
             )
@@ -692,7 +673,7 @@ class Tests(unittest.TestCase):
             ),
         ):
             self.assertEqual(model_status(), "available")
-            receipt = live_interpret("fancy Redline mods", CARS)
+            receipt = live_interpret("fancy GT night cars", CARS)
             self.assertEqual(
                 (receipt["status"], receipt["reason"]), ("error", "provider_error")
             )

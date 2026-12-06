@@ -10,9 +10,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
-# Pillow: image IO for redline textures and thumbnail recovery.
-# Guard pattern: try `from PIL import Image`, skipTest when absent
-# (tools/test_redline_texture.py); tools/redline_texture.py falls back.
+# Pillow: image I/O for thumbnail recovery and optional MC3 reference tools.
 pillow = ["pillow"]
 # numpy: numeric helpers in probe/mark tools
 # (probe_mark_exhaustive.py needs Python 3.14 + the zstd CLI).

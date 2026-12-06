@@ -7,10 +7,9 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-import tempfile
 import unittest
 
-from bake_models import bake_car, read_glb, texture_tone, load_source_model
+from bake_models import bake_car, texture_tone, load_source_model
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -145,31 +144,48 @@ def check_bake(code, model):
 
 class ModelBakeTests(unittest.TestCase):
     def test_tiny_negative_uv_modulo_rounding_stays_in_image(self):
-        from redline_model import build_glb
-        from test_redline_model import source_fixture
+        from gt4_glb import Builder
 
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            index, car = source_fixture(root)
-            data, _, _, _ = build_glb(root, index, car, "base/test")
-            doc, binary = read_glb(data)
-            changed = bytearray(binary)
-            for mesh in doc["meshes"]:
-                for primitive in mesh["primitives"]:
-                    a = doc["accessors"][primitive["attributes"]["TEXCOORD_0"]]
-                    view = doc["bufferViews"][a["bufferView"]]
-                    struct.pack_into(
-                        "<2f",
-                        changed,
-                        view["byteOffset"] + a.get("byteOffset", 0),
-                        -(2.0**-80),
-                        -(2.0**-80),
-                    )
-            self.assertEqual((-(2.0**-80)) % 1, 1.0)
-            original = bake_car("TEST", data, source_mode=False)
-            edited = bake_car("TEST", data[: -len(binary)] + changed, source_mode=False)
-            self.assertEqual(edited["triangleCount"], original["triangleCount"])
-            self.assertEqual(edited["parts"], original["parts"])
+        def bake_at(coordinate):
+            builder = Builder()
+            positions = builder.accessor([(0, 0, 0), (1, 0, 0), (0, 1, 0)], "position")
+            normals = builder.accessor([(0, 0, 1)] * 3, "normal")
+            uvs = builder.accessor([(coordinate, coordinate)] * 3, "uv")
+            indices = builder.accessor([0, 1, 2], "index")
+            texture = builder.texture(
+                "test",
+                {
+                    "width": 2,
+                    "height": 2,
+                    "clamp": (False, False),
+                    "rgba": b"\x00\x00\x00\xff" * 3 + b"\xff\xff\xff\xff",
+                },
+            )
+            material = builder.material("test", [1, 1, 1, 1], texture)
+            builder.doc["meshes"] = [
+                {
+                    "primitives": [
+                        {
+                            "attributes": {
+                                "POSITION": positions,
+                                "NORMAL": normals,
+                                "TEXCOORD_0": uvs,
+                            },
+                            "indices": indices,
+                            "material": material,
+                        }
+                    ]
+                }
+            ]
+            builder.doc["nodes"] = [{"mesh": 0}]
+            builder.doc["scenes"] = [{"nodes": [0]}]
+            return bake_car("TEST", builder.finish(), source_mode=False)
+
+        tiny_negative = -(2.0**-80)
+        self.assertEqual(tiny_negative % 1, 1.0)
+        edited = bake_at(tiny_negative)
+        self.assertEqual(edited["triangleCount"], 1)
+        self.assertEqual(edited["parts"], bake_at(0.75)["parts"])
 
     @classmethod
     def setUpClass(cls):

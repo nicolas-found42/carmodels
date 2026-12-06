@@ -196,7 +196,7 @@
     </header>
     <input aria-label="Search cars by name, year or code" id="search" placeholder="Name, year or code · e.g. mustang 1968" autocomplete="off">
     <label style="padding:0 16px 8px;font-size:12px">Game <select id="game-filter" aria-label="Filter by game"><option value="all">All games</option></select></label>
-    <label style="padding:0 16px 8px;font-size:12px">Source variant <select id="variant-filter" aria-label="Filter by source variant"><option value="">All variants</option><option value="canonical">Canonical</option><option value="base">Base game</option><option value="addon">Add-on</option><option value="native">Native source</option><option value="showroom">Showroom</option>
+    <label style="padding:0 16px 8px;font-size:12px">Source variant <select id="variant-filter" aria-label="Filter by source variant"><option value="">All variants</option><option value="canonical">Canonical</option><option value="native">Native source</option><option value="showroom">Showroom</option>
               <option value="stock">Static stock assembly</option></select></label>
     <details id="more-filters">
       <summary id="filter-summary">More filters</summary>
@@ -798,9 +798,9 @@ function setView(view) {
   const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
   const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
   let distance = sphere.radius / Math.sin(Math.min(vertical, horizontal)) * 1.12;
-  const nativeZForward = ['redline', 'midnight-club-3-remix', 'gran-turismo-4', 'midnight-club-los-angeles'].includes(current?.game);
+  const nativeZForward = ['midnight-club-3-remix', 'gran-turismo-4', 'midnight-club-los-angeles'].includes(current?.game);
   const direction = view === 'side' ? new THREE.Vector3(nativeZForward ? 1 : 0, 0.08, nativeZForward ? 0 : 1) :
-    view === 'front' ? new THREE.Vector3(nativeZForward ? 0 : 1, 0.08, nativeZForward ? (['midnight-club-3-remix', 'gran-turismo-4', 'midnight-club-los-angeles'].includes(current?.game) ? -1 : 1) : 0) :
+    view === 'front' ? new THREE.Vector3(nativeZForward ? 0 : 1, 0.08, nativeZForward ? -1 : 0) :
     view === 'top' ? new THREE.Vector3(0.01, 1, 0) : new THREE.Vector3(1, 0.45, 1);
   // Fit the actual GT4 bounds in the chosen view. A bounding sphere wastes
   // most of a low, long car's viewport, hiding the detail being inspected.
