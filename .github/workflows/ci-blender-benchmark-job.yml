@@ -1,0 +1,70 @@
+name: Blender benchmark job
+
+on:
+  workflow_call:
+    inputs:
+      pair:
+        required: true
+        type: string
+      schedule:
+        required: true
+        type: string
+
+jobs:
+  serial:
+    if: inputs.schedule == 'serial'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install ruff
+      - name: Provision pinned Blender for the dealership roundtrip
+        run: |
+          curl --fail --location --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.14-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          echo "9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          echo "CARMODELS_BLENDER=$RUNNER_TEMP/blender-4.5.14-linux-x64/blender" >> "$GITHUB_ENV"
+      - run: tools/check.sh --evidence-dir .scratch/ci-checks
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-serial-${{ inputs.pair }}
+          path: .scratch/ci-checks
+          include-hidden-files: true
+          retention-days: 90
+  overlap:
+    if: inputs.schedule == 'overlap'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Provision pinned Blender for the dealership roundtrip
+        id: blender
+        background: true
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.14-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          echo "9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          echo "CARMODELS_BLENDER=$RUNNER_TEMP/blender-4.5.14-linux-x64/blender" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install ruff
+      - name: Wait for Blender provisioning
+        wait: blender
+      - run: tools/check.sh --evidence-dir .scratch/ci-checks
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-overlap-${{ inputs.pair }}
+          path: .scratch/ci-checks
+          include-hidden-files: true
+          retention-days: 90
