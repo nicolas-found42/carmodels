@@ -14,6 +14,7 @@ single list of what is not yet established; update it when a note closes or open
 | `gran-turismo-preserving-model-improvements-2026-10-16.md` | Preservation boundaries and the separate RX-7 GLB refinement trial; bounded curvature, original artwork and scenes retained, visual acceptance still open |
 | `gran-turismo-model-data.md` | Native SPEC and colour-ID joins, all palette variants, retained face/shadow/LOD/wheel inputs, catalog upgrades and unresolved identities |
 | `check-performance.md` | Freshness and MC3 preview/wheel-page/PNG profiling, equivalent optimizations, optional TypeSafe advice, labeled wording/holdout experiments and calibration limits |
+| [`ci-performance.md`](ci-performance.md) | Hosted workflow timings, critical path, isolated scheduling changes and verification parity |
 | `dealership-teardown-2026-10-12.md` | Novice-user dealership teardown, search/filter/layout/request recovery improvements, coverage ledger, original reproductions and final verification |
 | `dealership-usability-alternatives-2026-10-12.md` | Primary-source comparison of native search/filter/form/disclosure improvements and deferred fuzzy search, with eligibility limits |
 | `enhanced-contact-shadow-2026-10-18.md` | Enhanced-mode ground surface and soft contact shadow for the Recovered inspector (issue #25): the three.js depth-from-under-the-floor technique and its values, a byte-identical Original frame, per-car measured shadow placement and contrast, the uv mapping control, frame-time cost and the limits of a height-field fake |
