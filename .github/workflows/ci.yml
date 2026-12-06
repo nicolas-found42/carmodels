@@ -10,15 +10,6 @@ jobs:
     name: check (tools/check.sh)
     runs-on: ubuntu-latest
     steps:
-      - name: Provision pinned Blender for the dealership roundtrip
-        id: blender
-        background: true
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl --fail --location --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.14-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
-          echo "9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
-          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
-          echo "CARMODELS_BLENDER=$RUNNER_TEMP/blender-4.5.14-linux-x64/blender" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -27,8 +18,12 @@ jobs:
         with:
           node-version: "22"
       - run: pip install ruff
-      - name: Wait for Blender provisioning
-        wait: blender
+      - name: Provision pinned Blender for the dealership roundtrip
+        run: |
+          curl --fail --location --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.14-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          echo "9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP"
+          echo "CARMODELS_BLENDER=$RUNNER_TEMP/blender-4.5.14-linux-x64/blender" >> "$GITHUB_ENV"
       - run: tools/check.sh --evidence-dir .scratch/ci-checks
       - uses: actions/upload-artifact@v4
         if: always()
