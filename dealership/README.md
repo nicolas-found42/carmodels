@@ -99,7 +99,7 @@ Offline regressions run with `node tools/test_dealership.mjs`, `python3 tools/te
 The executed teardown and browser evidence are in
 [`../research/silhouettes-teardown-2026-10-08.md`](../research/silhouettes-teardown-2026-10-08.md).
 
-**The dealership models are independent editable display editions.** The recovered.html inspector provides the full exported GLBs, original-coordinate candidate scenes and decoded embedded model textures. Both retain the recovery’s fidelity limits. The earlier replacement and browser checks are recorded in [`../research/silhouette-models-2026-10-08.md`](../research/silhouette-models-2026-10-08.md).
+**The dealership is an editable display of the recovered models.** The recovered.html inspector provides the full exported GLBs, original-coordinate candidate scenes and decoded embedded model textures. Both retain the recovery’s fidelity limits. The earlier replacement and browser checks are recorded in [`../research/silhouette-models-2026-10-08.md`](../research/silhouette-models-2026-10-08.md).
 
 The dealership separation and verification are recorded in [`../research/dealership-split-2026-10-08.md`](../research/dealership-split-2026-10-08.md).
 

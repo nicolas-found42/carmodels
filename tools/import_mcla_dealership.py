@@ -233,5 +233,5 @@ if __name__ == "__main__":
     except (ValueError, OSError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
     print(
-        f"Imported {count} independent editable Midnight Club: Los Angeles models; existing dealership entries preserved"
+        f"Imported {count} editable Midnight Club: Los Angeles entries; existing edits preserved"
     )

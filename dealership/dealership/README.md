@@ -57,8 +57,8 @@ Their historical repairs cannot be independently re-derived without the pre-repa
 
 GT4 dealership models are automatically enhanced on load. **Enhanced GT4 edition**
 switches between the working model and a modern studio presentation; the comparison
-keeps the camera position. The source viewer and all stored source/working GLBs remain
-separate and unchanged. A dealership download contains the selected paint, refined
+keeps the camera position. The comparison leaves the recovered GLB and any saved dealership
+edit unchanged. A dealership download contains the selected paint, refined
 geometry, factory variants, original texture bytes and enhancement provenance.
 The studio environment belongs to the viewer; it is not embedded in the download.
 

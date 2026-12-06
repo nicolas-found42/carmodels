@@ -100,7 +100,7 @@ def load_all(dealership=DEALERSHIP):
         baked["source"]["preset"] = "dealership"
         baked["source"].pop("originalModelSha256", None)
         baked["claimLimits"] = [
-            "Editable dealership copy; not a recovery artifact or original-game fidelity claim.",
+            "Editable dealership model. Original-game fidelity is documented in the source showcase.",
             "Surface tones and icon tint are illustrative; static geometry only.",
         ]
         if entry.get("displayMode") == "textured-glb":
