@@ -153,6 +153,46 @@ The comparison script matched the complete check manifests and all log names acr
 baselines and the two overlap attempts. Every manifest had 136 passes, zero failures or skips,
 and zero pending rows.
 
+## Controlled follow-up and decision
+
+Eight interleaved serial/overlap pairs ran in one benchmark workflow. Each job used a fresh
+GitHub-hosted runner, the same checkout, the same default tool setup, and the exact commands
+from its production scheduling variant. The job log records the Ubuntu image revision and
+resolved action SHAs. The manifest records the checkout, Python and Node runtime, and all
+136 passing checks. Each job installed the same Ruff release and downloaded and pinned the
+same Blender archive. Pairs matched the ordered check commands and outcomes, all 81
+existing exclusions, and the complete log inventory. The temporary workflow files are
+available at the benchmark revision.
+[Hosted benchmark](https://github.com/nicolas-found42/carmodels/actions/runs/47602863388/attempts/1).
+
+Queue time is the job creation-to-start interval. Execution is the job start-to-completion
+interval. Wall time below sums those intervals. All values use GitHub’s second-resolution
+job timestamps. Pair labels were assigned before the jobs ran. Fresh runners isolate local
+state. The concurrent runs can still share GitHub and vendor service load.
+
+| Pair | Queue, serial → overlap | Execution, serial → overlap | Wall, serial → overlap |
+| --- | ---: | ---: | ---: |
+| 01 | 2 → 1s | 216 → 160s | 218 → 161s |
+| 02 | 1 → 1s | 172 → 145s | 173 → 146s |
+| 03 | 2 → 1s | 196 → 139s | 198 → 140s |
+| 04 | 1 → 1s | 168 → 180s | 169 → 181s |
+| 05 | 1 → 2s | 142 → 161s | 143 → 163s |
+| 06 | 2 → 1s | 217 → 162s | 219 → 163s |
+| 07 | 2 → 2s | 210 → 161s | 212 → 163s |
+| 08 | 1 → 2s | 140 → 135s | 141 → 137s |
+
+The overlap was faster in 6/8 execution pairs. Marginal execution medians
+were 184s serial and 160.5s overlap.
+The median paired change (overlap minus serial) was -38s
+(-19.5%). The median paired setup change
+was -10s and the suite change was -20.5s.
+Queue medians were 1.5s and 1s.
+The retention criterion, set before the run, was faster execution in at least seven of
+eight pairs with all 136 checks preserved.
+
+The benchmark missed the criterion, so production restores serial Blender provisioning.
+The pinned runtime, verification command and evidence upload keep their existing behavior.
+
 ## Remaining critical path
 
 Checkout still takes about 50s with a depth-one clone. The initial checkout's tracked tree
