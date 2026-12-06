@@ -1,5 +1,19 @@
 import {assetBaseURL} from './asset-config.mjs';
 
+export function dealershipModelPath(car) {
+ const path=car.model?.source?.glb,game=car.game??'ford-racing-2';
+ if(typeof path!=='string'||!path.endsWith('.glb')||/[\\\x00-\x1f\x7f]/.test(path) ||
+    path.split('/').some(part=>!part||part==='.'||part==='..'))return null;
+ if(/^[A-Z0-9_]+$/.test(car.code) && path===`dealership/models/${car.code}.glb`)return path;
+ return /^[a-z0-9][a-z0-9-]*$/.test(game) && path.startsWith(`public/${game}/`) ? path : null;
+}
+
+export function dealershipModelURL(car) {
+ const path=dealershipModelPath(car);
+ if(!path)throw Error(`${car.code}: invalid dealership model path.`);
+ return './'+path.split('/').map(encodeURIComponent).join('/');
+}
+
 // Keep large model/download payloads outside the size-limited Pages artifact.
 // Catalog paths and hashes stay identical to the local edition.
 export function assetURL(path, base=assetBaseURL) {

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from bake_models import bake_car, read_glb
 from build_dealership import build, check
 from blender_gltf_compat import install
+from dealership_models import resolve_model, shared_models
 from mc3_model import build_glb
 
 
@@ -80,10 +81,18 @@ def run():
     custom_attribute_import()
     catalog = json.loads((ROOT / "dealership/dealership/catalog.json").read_text())
     models = list((ROOT / "games/midnight-club-3-remix/recovered-models").glob("*.glb"))
-    models += list((ROOT / "dealership/dealership/models").glob("MC3_*.glb"))
+    dealership = ROOT / "dealership/dealership"
+    pins = shared_models(dealership)
+    working = {
+        entry["code"]: resolve_model(dealership, entry["code"], pins)[0]
+        for entry in catalog
+        if entry.get("game") == "midnight-club-3-remix"
+    }
+    assert len(working) == 94, "Expected 94 dealership cars"
+    models += list(working.values())
     before = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in models}
     assert len(before) == 188, (
-        "Expected 94 conversions and 94 independent working copies"
+        "Expected 94 conversions and 94 resolved dealership models"
     )
     receipts = []
     for code in ["vp_350z_04", "vp_chrysler300c_05", "vp_aprilia_mille_04"]:
@@ -92,7 +101,7 @@ def run():
             for c in catalog
             if c.get("game") == "midnight-club-3-remix" and c["sourceCode"] == code
         )
-        source = ROOT / "dealership/dealership/models" / (entry["code"] + ".glb")
+        source = working[entry["code"]]
         original = bake_car(entry["code"], source.read_bytes(), source_mode=False)
         source_doc = read_glb(source.read_bytes())[0]
         scene_index = source_doc.get("scene", 0)

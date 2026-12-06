@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fork recovered GLBs and metadata once; never overwrite an existing dealership."""
+"""Seed dealership metadata and its model sources without overwriting an existing dealership."""
 
 import argparse
 import hashlib
@@ -9,6 +9,7 @@ import shutil
 import tempfile
 
 from bake_models import ROOT, load_source_model
+from dealership_models import shared_record
 from showcase_metadata import load_source_metadata
 
 DEALERSHIP = ROOT / "dealership/dealership"
@@ -17,9 +18,7 @@ DEALERSHIP = ROOT / "dealership/dealership"
 def seed(destination=DEALERSHIP):
     destination = Path(destination)
     if destination.exists():
-        return (
-            False  # Check before reading source files; an existing fork is independent.
-        )
+        return False  # Check before reading source files or touching existing files.
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(
         prefix=".dealership-fork-", dir=destination.parent
@@ -35,16 +34,18 @@ def seed(destination=DEALERSHIP):
                 code
             )  # Verify source identity and manifest pin first.
             original = ROOT / f"dealership/public/ford-racing-2/{code}.glb"
-            copy = models / f"{code}.glb"
-            shutil.copyfile(
-                original, copy
-            )  # Independent regular files, never symlinks/hardlinks.
-            if (
-                hashlib.sha256(copy.read_bytes()).hexdigest()
-                != initial["source"]["sha256"]
+            origin = {"code": code, "initialSource": initial["source"]}
+            digest = initial["source"]["sha256"]
+            if shared := shared_record(
+                destination, "ford-racing-2", original.parent, original, digest
             ):
-                raise ValueError(f"{code}: dealership fork differs from source")
-            origins.append({"code": code, "initialSource": initial["source"]})
+                origin["sharedModel"] = shared
+            else:
+                copy = models / f"{code}.glb"
+                shutil.copyfile(original, copy)
+                if hashlib.sha256(copy.read_bytes()).hexdigest() != digest:
+                    raise ValueError(f"{code}: dealership fork differs from source")
+            origins.append(origin)
         (staged / "catalog.json").write_text(json.dumps(cars, indent=1) + "\n")
         (staged / "origins.json").write_text(
             json.dumps({"schema": 1, "cars": origins}, indent=1) + "\n"

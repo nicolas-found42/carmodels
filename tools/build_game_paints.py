@@ -8,6 +8,8 @@ import math
 from pathlib import Path
 import struct
 
+from dealership_models import resolve_model, shared_models
+
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dealership/public/game-paints.json"
 
@@ -90,6 +92,8 @@ def collect(entries):
 def inputs(root=ROOT):
     root = Path(root)
     base = root / "dealership"
+    dealership = base / "dealership"
+    shared = shared_models(dealership)
     entries = []
     for row in json.loads((base / "public/models.json").read_text())["cars"]:
         name = row["file"]
@@ -103,22 +107,18 @@ def inputs(root=ROOT):
         ):
             raise ValueError("paint source path escapes catalog")
         entries.append((row["game"], "public/" + name, path))
-    for row in json.loads((base / "dealership/catalog.json").read_text()):
+    sources = {(game, name) for game, name, _ in entries}
+    for row in json.loads((dealership / "catalog.json").read_text()):
         if row.get("displayMode") == "native-package":
             continue
-        code = row["code"]
-        if not code or any(
-            c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for c in code
-        ):
-            raise ValueError("invalid paint dealership identity")
-        path = base / "dealership/models" / (code + ".glb")
-        entries.append(
-            (
-                row.get("game", "ford-racing-2"),
-                "dealership/models/" + code + ".glb",
-                path,
+        game = row.get("game", "ford-racing-2")
+        path, identity, digest = resolve_model(dealership, row["code"], shared)
+        if digest is None:
+            entries.append((game, identity, path))
+        elif (game, identity) not in sources:
+            raise ValueError(
+                f"{row['code']}: shared GLB is missing from the source paint inputs"
             )
-        )
     return entries
 
 

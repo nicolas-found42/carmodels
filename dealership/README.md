@@ -19,15 +19,15 @@ The source inspector reads the shared `public/models.json` catalog, built from h
 
 The dealership has its own editing inputs:
 
-- `dealership/dealership/models/<CAR>.glb`: independent regular GLB files for each converted car. Edit geometry here.
+- `dealership/dealership/models/<CAR>.glb`: optional independent overrides. Run `python3 tools/build_dealership.py --prepare-edit <CAR>` to create one for editing.
 - `dealership/dealership/catalog.json`: editable dealership names, metadata and icon colour samples.
 - `dealership/dealership.mjs`: dealership rendering and material styling.
 - `dealership/public/dealership/cars.json`: compiled display data; rebuild this from the editing inputs.
-- `dealership/dealership/origins.json`: historical provenance of the initial fork, not a current-model hash constraint.
+- `dealership/dealership/origins.json`: initial import provenance and the path and hash of each shared original GLB.
 
-`python3 tools/build_dealership.py` reads only the dealership catalog and working GLBs, and writes only compiled dealership data. It preserves model/catalog edits. Source recovery and export commands write `games/ford-racing-2/`, `games/ford-racing-2/recovered/` and `dealership/public/ford-racing-2/`; they do not update dealership copies. Shared vendor library code is not shared model storage.
+`python3 tools/build_dealership.py` compiles each car from its override or its pinned original. It writes only compiled dealership data. Source recovery and export can publish a newer original. Run the game's explicit import refresh to update the dealership pin.
 
-The working GLBs were explicitly forked once with `python3 tools/seed_dealership.py`. Running that command again preserves an existing dealership without reading source assets or replacing edits. New source recovery output is not silently pulled into the dealership. The old `tools/build_showcase.py` command remains a compatibility entry point for the safe dealership build.
+`python3 tools/seed_dealership.py` creates the initial dealership and preserves an existing one. The old `tools/build_showcase.py` command delegates to the dealership build.
 
 The baker supports static node translation, quaternion rotation, affine matrices, nonuniform scale and 8/16/32-bit triangle indices. The tested Blender export settings and supported texture profile are in [the dealership editing guide](dealership/README.md). This is a static display importer.
 
@@ -51,7 +51,7 @@ Failed car loads clear the previous preview and download link, disable geometry/
 - Manifest data: name, year, group, in-game BHP, mass, top speed, handling ratings, liveries, sound bank.
 - Illustration-family filters from a recorded batched Jev classification, with the two low-confidence cases resolved from their model names (Explorer Sport Trac → SUV, FR500 → coupe family).
 - Car-specific 3D display models baked from the dealership’s editable GLBs. The initial copies came from the recovered first-tree low-speed assembly. Driver helmets and baked shadow planes are omitted. Identical vertices are welded; geometry is not decimated or stretched by handling ratings.
-- Ford Racing 2: up to three meshes per car, no runtime texture or full GLB loading. Desaturated vertex tones approximate dark surface details; icon colour provides an illustrative body tint. Other converted games load their independent working GLBs and embedded textures, checking the compiled source hash. Native-only entries offer the native download with an explicit unavailable-preview message. These previews do not establish original game shading.
+- Converted cars load the selected GLB and embedded textures, checking the compiled hash. Native-only entries offer the native download with an explicit unavailable-preview message. These previews do not establish original game shading.
 
 The dealership viewport has its own space beside the performance panel on wide screens,
 with details below it on smaller screens. **Side**, **Front**, **Top**, and **Reset view**
@@ -99,7 +99,7 @@ Offline regressions run with `node tools/test_dealership.mjs`, `python3 tools/te
 The executed teardown and browser evidence are in
 [`../research/silhouettes-teardown-2026-10-08.md`](../research/silhouettes-teardown-2026-10-08.md).
 
-**The dealership models are independent editable display editions.** The recovered.html inspector provides the full exported GLBs, original-coordinate candidate scenes and decoded embedded model textures. Both retain the recovery’s fidelity limits. The earlier replacement and browser checks are recorded in [`../research/silhouette-models-2026-10-08.md`](../research/silhouette-models-2026-10-08.md).
+**The dealership is an editable display of the recovered models.** The recovered.html inspector provides the full exported GLBs, original-coordinate candidate scenes and decoded embedded model textures. Both retain the recovery’s fidelity limits. The earlier replacement and browser checks are recorded in [`../research/silhouette-models-2026-10-08.md`](../research/silhouette-models-2026-10-08.md).
 
 The dealership separation and verification are recorded in [`../research/dealership-split-2026-10-08.md`](../research/dealership-split-2026-10-08.md).
 

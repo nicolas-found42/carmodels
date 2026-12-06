@@ -9,9 +9,12 @@ import {correctGT4Materials,greenMarkerPixels} from '../dealership/gt4-materials
 import {verifyGT4MaterialRepair,auditGT4MaterialCar} from './audit_gt4_materials.mjs';
 import {readGLB} from '../dealership/model-load.mjs';
 import {exportPaintGLB} from '../dealership/paint-export.mjs';
-const bytes=fs.readFileSync(new URL('../dealership/dealership/models/GT4_ACRA0003.glb',import.meta.url));
+const catalog=JSON.parse(fs.readFileSync(new URL('../dealership/public/dealership/cars.json',import.meta.url)));
+const car=catalog.find(c=>c.code==='GT4_ACRA0003');
+const modelFile=c=>new URL('../dealership/'+c.model.source.glb,import.meta.url);
+const bytes=fs.readFileSync(modelFile(car));
 const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),sha=createHash('sha256').update(bytes).digest('hex');
-const car={game:'gran-turismo-4',sourceCode:'acra0003',model:{source:{glb:'test.glb',sha256:sha}}};
+assert.equal(sha,car.model.source.sha256);
 const group=await loadEditableGLB(car,{enhance:false,fetchImpl:async()=>buffer,textureImpl:async()=>new THREE.Texture()});
 const p=parseEditableGLB(group.userData.paintBuffer),bumper=p.doc.materials[p.doc.meshes[0].primitives[2].material];
 const mat=createMaterial(p.doc,[],p.doc.meshes[0].primitives[2].material);
@@ -35,7 +38,7 @@ assert.deepEqual([reimportAudit.cutouts,reimportAudit.glass,reimportAudit.frames
 await assert.rejects(()=>auditGT4MaterialCar(downloaded,'0'.repeat(64)),/catalog hash mismatch/);
 assert(exported.doc.materials[exported.doc.meshes[0].primitives[2].material].alphaCutoff<=1/255,'factory switching/download retains cutout correction');
 assert.deepEqual(exported.doc.materials[exported.doc.meshes[0].primitives[23].material].pbrMetallicRoughness.baseColorFactor.slice(0,3),[0,0,0]);
-assert.equal(createHash('sha256').update(fs.readFileSync(new URL('../dealership/dealership/models/GT4_ACRA0003.glb',import.meta.url))).digest('hex'),sha);
+assert.equal(createHash('sha256').update(fs.readFileSync(modelFile(car))).digest('hex'),sha);
 mat.dispose();
 const corrected=group.userData.paintBuffer;
 assert.throws(()=>verifyGT4MaterialRepair(buffer,buffer),/Missing or extra expected body cutout/,'an uncorrected no-op cannot silently pass the corpus audit');
@@ -43,7 +46,7 @@ const enhancedGroup=await loadEditableGLB(car,{enhance:true,fetchImpl:async()=>b
 assert(enhancedGroup.userData.gt4Enhancement);assert(enhancedGroup.userData.gt4MaterialRepair);
 const enhancedDoc=parseEditableGLB(enhancedGroup.userData.paintBuffer);
 assert.deepEqual(enhancedDoc.doc.materials[enhancedDoc.meshes[0][23].material].pbrMetallicRoughness.baseColorFactor,[0,0,0,.35],'studio refinement and glass correction compose');
-const chevyBytes=fs.readFileSync(new URL('../dealership/dealership/models/GT4_CHEV0004.glb',import.meta.url)),chevyBuffer=chevyBytes.buffer.slice(chevyBytes.byteOffset,chevyBytes.byteOffset+chevyBytes.byteLength),chevy=parseEditableGLB(chevyBuffer);
+const chevyBytes=fs.readFileSync(modelFile(catalog.find(c=>c.code==='GT4_CHEV0004'))),chevyBuffer=chevyBytes.buffer.slice(chevyBytes.byteOffset,chevyBytes.byteOffset+chevyBytes.byteLength),chevy=parseEditableGLB(chevyBuffer);
 const chevyResult=await correctGT4Materials(chevyBuffer,chevy),chevyOut=parseEditableGLB(chevyResult.buffer);
 const zeroTargets=chevyResult.report.cutouts.filter(i=>chevy.doc.materials[i].pbrMetallicRoughness.baseColorFactor[3]===0);
 assert(zeroTargets.length>0,'real Corvette factory preset carries zero native material alpha');

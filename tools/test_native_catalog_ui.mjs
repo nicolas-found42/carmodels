@@ -85,7 +85,8 @@ await select(native);assert.equal(removed,1);assert.equal(modelLoads,0);
 // A paint-metadata/setup failure after geometry loads must not leave a live car,
 // enabled controls, variant choices, or a stale download behind.
 {
-  const preview={...native,displayMode:'textured-glb',model:{schema:2,source:{glb:'test.glb'}}};
+  const preview={...native,displayMode:'textured-glb',
+    model:{schema:2,source:{glb:'public/midnight-club-3-remix/previews/vp_test_04.glb'}}};
   const renderer={},environment=JSON.parse(fs.readFileSync(new URL('../dealership/public/midnight-club-3-remix/environment/native-garage.json',import.meta.url)));
   const model={userData:{colourVariants:[],paintDoc:{}}};let active=false,freed=0,cleared=0;
   const paintControls={enabled:false,setEnabled(v){this.enabled=v;},bind(){throw Error('Invalid recovered paint metadata');}};

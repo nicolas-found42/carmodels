@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {fetchModel, readGLB} from './model-load.mjs';
+import {dealershipModelURL, fetchModel, readGLB} from './model-load.mjs';
 import {createMaterial, applyMaterial, isGT4OverlayPass, normaliseColourTint} from './materials.mjs';
 import {applyPaintMaterial} from './game-paint.mjs';
 import {requiresNativeTireNormal} from './mc3-tire-material.mjs';
@@ -143,7 +143,7 @@ async function loadTexture(bytes, signal) {
 }
 
 export async function loadEditableGLB(car, {signal,fetchImpl=fetchModel,textureImpl=loadTexture,enhance=true,correctMaterials=true,attempt}={}) {
-  let buffer=await fetchImpl('./'+car.model.source.glb,signal,15000,attempt);
+  let buffer=await fetchImpl(dealershipModelURL(car),signal,15000,attempt);
   attempt?.phase('hash');
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),v=>v.toString(16).padStart(2,'0')).join('');
   if(hash!==car.model.source.sha256)throw Error('Editable model changed; rebuild the dealership data.');

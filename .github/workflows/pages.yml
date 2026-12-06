@@ -56,6 +56,24 @@ jobs:
               if native and 'dealership/public/' + native['file'] not in tracked:
                   del car['native_package']
           catalog_path.write_text(json.dumps(catalog) + '\n')
+          recovered = {car['id']: car for car in catalog['cars']}
+          dealership_cars = json.loads((site / 'public/dealership/cars.json').read_text())
+          for car in dealership_cars:
+              source = car['model']['source']
+              if car['model']['schema'] == 3:
+                  asset = source['package']
+                  expected = f'dealership/assets/{car["code"]}.dat'
+              else:
+                  asset = source['glb']
+                  expected = f'dealership/models/{car["code"]}.glb'
+                  if asset.startswith('public/'):
+                      game = car.get('game', 'ford-racing-2')
+                      original = recovered.get(car.get('id') or f'{game}/{car.get("sourceCode") or car["code"]}')
+                      if not original or original['sha256'] != source['sha256']:
+                          raise ValueError(f'Shared model pin differs from recovered catalog: {car["code"]}')
+                      expected = 'public/' + original['file']
+              if asset != expected or 'dealership/' + asset not in tracked:
+                  raise ValueError(f'Missing or mismatched committed dealership asset: {asset}')
           # Hide optional server-only search on the public static edition.
           for page in site.glob('*.html'):
               page.write_text(page.read_text().replace(

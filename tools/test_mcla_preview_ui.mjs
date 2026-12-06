@@ -75,7 +75,7 @@ for(const car of cars) {
   assert(!bounds.isEmpty(),car.code);
   assert(Math.abs(bounds.min.y)<1e-5,car.code+' floor placement');
   assert(Math.abs(bounds.min.x+bounds.max.x)<1e-5,car.code+' centered X');
-  assert.equal(dealershipDownload(car).href,'./dealership/models/'+car.code+'.glb');
+  assert.equal(dealershipDownload(car).href,'./'+car.model.source.glb);
   triangles+=count;
   disposeCar(group);
 }

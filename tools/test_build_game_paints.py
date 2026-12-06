@@ -1,6 +1,7 @@
 """Game palette collection preserves game/provenance boundaries and detects stale carriers."""
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -41,6 +42,47 @@ def glb(path, colors=None, game="game"):
 
 
 class PaintLibrary(unittest.TestCase):
+    def test_shared_glb_has_one_carrier_and_must_be_in_source_catalog(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            _, _, path = glb(root / "dealership/public/game/car.glb")
+            source_catalog = root / "dealership/public/models.json"
+            source_catalog.write_text(
+                json.dumps({"cars": [{"game": "game", "file": "game/car.glb"}]})
+            )
+            dealer = root / "dealership/dealership"
+            dealer.mkdir()
+            (dealer / "catalog.json").write_text(
+                json.dumps([{"game": "game", "code": "CAR"}])
+            )
+            (dealer / "origins.json").write_text(
+                json.dumps(
+                    {
+                        "cars": [
+                            {
+                                "code": "CAR",
+                                "sharedModel": {
+                                    "glb": "public/game/car.glb",
+                                    "sha256": hashlib.sha256(
+                                        path.read_bytes()
+                                    ).hexdigest(),
+                                },
+                            }
+                        ]
+                    }
+                )
+            )
+            output = root / "palette.json"
+            self.assertEqual(
+                [r["file"] for r in build(root, output)["assets"]],
+                ["public/game/car.glb"],
+            )
+            source_catalog.write_text(json.dumps({"cars": []}))
+            with self.assertRaisesRegex(
+                ValueError, "missing from the source paint inputs"
+            ):
+                build(root, output)
+
     def test_output_cannot_replace_source_or_editable_inputs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

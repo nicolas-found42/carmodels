@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add verified Midnight Club: Los Angeles previews as independent editable dealership models.
+"""Add verified Midnight Club: Los Angeles previews to the dealership.
 
 Existing catalog entries and models are preserved, including later edits. Exact UI string names
 are retained; unsupported retail identities, years, performance and body styles stay unknown.
@@ -12,6 +12,12 @@ from pathlib import Path
 import tempfile
 
 from bake_models import ROOT, bake_car, read_glb
+from dealership_models import (
+    model_override,
+    previous_shared_model,
+    shared_record,
+    update_shared_model,
+)
 from import_mcla_catalog import GAME, LIMITS, regular, source_package
 
 GAME_LABEL = "Midnight Club: Los Angeles"
@@ -51,7 +57,7 @@ def entry_for(row):
         sound=None,
         claimLimits=[
             "Exact UI string names or source-code fallbacks; retail year, manufacturer and performance remain unknown.",
-            "Independent editable copy; native source files remain separate.",
+            "Editable dealership model; native game files remain separate.",
             *LIMITS,
         ],
     )
@@ -113,45 +119,50 @@ def import_cars(
             "glb": f"public/{GAME}/" + row["file"],
             "sha256": row["sha256"],
         }
+        shared = shared_record(
+            destination, GAME, source, source / row["file"], row["sha256"]
+        )
         if code in existing:
             old = existing[code]
             if old.get("game") != GAME or old.get("sourceCode") != row["code"]:
                 raise ValueError(
                     "MCLA identifier conflicts with an existing dealership entry"
                 )
-            if target.is_symlink() or target.stat().st_nlink != 1:
-                raise ValueError("Editable MCLA model path is invalid")
-            origin = origin_entries.get(code)
-            recorded = (
-                origin.get("latestSource", origin.get("initialSource", {}))
-                if origin
-                else {}
-            )
-            if recorded.get("game") != GAME or recorded.get("code") != row["code"]:
-                raise ValueError("Editable MCLA source provenance conflicts")
-            if not upgrade_unedited:
-                continue
-            working = target.read_bytes()
+            has_override = model_override(target)
             origin = origin_entries.get(code)
             previous = (
                 origin.get("latestSource", origin.get("initialSource", {}))
                 if origin
                 else {}
             )
-            # Only an exact copy of its recorded source may be upgraded; edits stay with the dealership.
-            if sha(working) != previous.get("sha256") or sha(working) == row["sha256"]:
-                continue
-            if (
-                origin is None
-                or previous.get("game") != GAME
-                or previous.get("code") != row["code"]
-            ):
+            if previous.get("game") != GAME or previous.get("code") != row["code"]:
                 raise ValueError("Editable MCLA source provenance conflicts")
-            read_glb(working)
-            payloads.append((target, data, working))
-            origin.setdefault("sourceUpgrades", []).append(
-                {"fromSha256": previous["sha256"], "toSha256": row["sha256"]}
-            )
+            if not has_override:
+                previous_shared_model(origin, previous["sha256"])
+            if not upgrade_unedited:
+                continue
+            working = target.read_bytes() if has_override else None
+            working_sha = sha(working) if working is not None else previous["sha256"]
+            edited = working_sha != previous["sha256"]
+            old_pin = origin.get("sharedModel")
+            refreshing_shared = old_pin is not None and shared is not None
+            if (
+                edited
+                and not refreshing_shared
+                or (
+                    row["sha256"] == previous["sha256"]
+                    and (not refreshing_shared or shared == old_pin)
+                )
+            ):
+                continue
+            if working is not None and not edited and working_sha != row["sha256"]:
+                read_glb(working)
+                payloads.append((target, data, working))
+            update_shared_model(origin, shared, has_override)
+            if row["sha256"] != previous["sha256"]:
+                origin.setdefault("sourceUpgrades", []).append(
+                    {"fromSha256": previous["sha256"], "toSha256": row["sha256"]}
+                )
             origin["latestSource"] = record
             upgraded += 1
             continue
@@ -160,8 +171,12 @@ def import_cars(
                 "An uncatalogued dealership model occupies the MCLA identifier"
             )
         added.append(entry)
-        payloads.append((target, data, None))
-        origins["cars"].append({"code": code, "initialSource": record})
+        origin = {"code": code, "initialSource": record}
+        if shared is not None:
+            origin["sharedModel"] = shared
+        else:
+            payloads.append((target, data, None))
+        origins["cars"].append(origin)
     if not added and not upgraded:
         return 0
     (destination / "models").mkdir(exist_ok=True)
@@ -169,7 +184,7 @@ def import_cars(
         catalog_path.read_bytes(),
         origins_path.read_bytes(),
     )
-    # Stage every copy and metadata before touching the working dealership.
+    # Stage local overrides and metadata before touching the dealership.
     with tempfile.TemporaryDirectory(
         prefix=".mcla-import-", dir=destination.parent
     ) as temp:
@@ -210,7 +225,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--upgrade-unedited",
         action="store_true",
-        help="Refresh only models equal to their recorded source; preserve edited models",
+        help="Refresh published sources and unedited working models; preserve edited files",
     )
     args = parser.parse_args()
     try:
@@ -218,5 +233,5 @@ if __name__ == "__main__":
     except (ValueError, OSError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
     print(
-        f"Imported {count} independent editable Midnight Club: Los Angeles models; existing dealership entries preserved"
+        f"Imported {count} editable Midnight Club: Los Angeles entries; existing edits preserved"
     )

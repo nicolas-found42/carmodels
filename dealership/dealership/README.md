@@ -1,22 +1,30 @@
 # Editable dealership
 
-This directory owns the dealership's working models and catalog. These regular GLB files
-were copied once from recovery; they are not symlinks or hardlinks. Change a file under
-`models/` to change that dealership car. Edit `catalog.json` for dealership names, metadata
-and colour choices. Dealership-wide rendering/material styling lives in `../dealership.mjs`.
+The dealership uses the same recovered GLB as the source-model showcase until an
+independent edited file exists under `models/`. From the repository root, prepare an
+editable copy using the dealership code from `catalog.json`:
 
-From the repository root, run `python3 tools/build_dealership.py` after an edit. It reads
-these working inputs and updates `dealership/public/dealership/cars.json`, preserving edits.
-`tools/build_showcase.py` delegates to the same safe build. Source-model recovery and
-export do not update this directory.
+```sh
+python3 tools/build_dealership.py --prepare-edit GRAN_TORINO
+```
 
-`origins.json` records where the initial copies came from. It is historical provenance;
-edited models are not required to match those hashes. `tools/seed_dealership.py` leaves
-an existing dealership intact rather than resetting it from source assets.
+Open the printed path in Blender. Export your edits to the same path and run
+`python3 tools/build_dealership.py`. Preparing an edit again preserves the existing
+file. Edit `catalog.json` for names, metadata and colour choices. Dealership-wide
+rendering and materials are configured in `../dealership.mjs`.
+
+The build updates `dealership/public/dealership/cars.json`.
+`tools/build_showcase.py` delegates to the same build.
+
+`origins.json` records provenance and the path and SHA-256 of each shared original.
+An override takes precedence once its bytes differ from the pin. To return a car to its
+pinned original, remove its override and rebuild. An explicit import refresh can update the
+pin when the recovered export changes. `tools/seed_dealership.py` preserves an existing
+dealership.
 
 Open `/dealership.html` for this edition, and `/recovered.html` for the source-model
-showcase. The dealership's download link serves the working GLB copy. The source-model
-showcase's download link serves the separately stored recovered original.
+showcase. Each preview and download uses the GLB selected by that viewer, with the same
+paint and presentation options as before.
 
 ### GT4 material corrections
 
@@ -49,8 +57,8 @@ Their historical repairs cannot be independently re-derived without the pre-repa
 
 GT4 dealership models are automatically enhanced on load. **Enhanced GT4 edition**
 switches between the working model and a modern studio presentation; the comparison
-keeps the camera position. The source viewer and all stored source/working GLBs remain
-separate and unchanged. A dealership download contains the selected paint, refined
+keeps the camera position. The comparison leaves the recovered GLB and any saved dealership
+edit unchanged. A dealership download contains the selected paint, refined
 geometry, factory variants, original texture bytes and enhancement provenance.
 The studio environment belongs to the viewer; it is not embedded in the download.
 
@@ -80,7 +88,7 @@ limits are in [the fidelity note](../../research/gran-turismo-4-model-fidelity.m
 
 Gran Turismo exports are added with `python3 tools/import_gt_dealership.py`, then
 `python3 tools/build_dealership.py`. The importer verifies the source index hashes
-and static GLB profile before adding independent copies. Repeat imports preserve
+and static GLB profile before recording shared sources. Repeat imports preserve
 existing dealership models and metadata, including user edits. Canonical asset identities
 are namespaced as `GT_SIMULATION_<CODE>`: one day-derived model per retained vehicle
 family, with every native colour set embedded as a material variant. Distinct bodies and racing liveries remain
@@ -161,16 +169,16 @@ the focused editing checks with complete retained logs.
 Gran Turismo 4 previews are added with `python3 tools/import_gt4_catalog.py`, then
 `python3 tools/import_gt4_dealership.py` and `python3 tools/build_dealership.py`. The source
 catalog publishes `public/gran-turismo-4/previews/<code>.glb` (static showroom model with decoded
-textures, wheels and tires) and `native/<code>.zip` per car (local only, not committed); the dealership owns independent
-copies `models/GT4_<CODE>.glb`. Names, model years and masses come from the decoded spec database;
+textures, wheels and tires) and `native/<code>.zip` per car (local only, not committed).
+Dealership edits live at `models/GT4_<CODE>.glb`. Names, model years and masses come from the decoded spec database;
 ratings, power and body style stay unknown. Repeat imports preserve edits; `--upgrade-unedited`
 refreshes only exact copies of the recorded source. GT4 cars face -Z, so the front camera looks
 from -Z. See [the preview note](../../research/gran-turismo-4-previews.md).
 
 Midnight Club 3 Remix has 94 native source packages and separate static GLB
 inspection conversions. The source catalog retains the original DAT packages.
-The dealership owns independent editable GLBs under `models/MC3_*.glb` and
-retains independent native DAT copies under `assets/`. Native source codes remain
+Dealership GLBs share the published previews until edited under `models/MC3_*.glb`.
+The dealership retains independent native DAT copies under `assets/`. Native source codes remain
 the names; retail identities, performance and body categories remain unknown.
 
 The recovery pipeline is:
@@ -178,6 +186,7 @@ The recovery pipeline is:
 ```sh
 python3 tools/import_mc3_catalogs.py
 python3 tools/export_mc3_models.py
+python3 tools/import_mc3_previews.py --publish-source dealership/public/midnight-club-3-remix --refresh-source
 python3 tools/import_mc3_previews.py --refresh-unedited
 python3 tools/build_model_catalog.py
 python3 tools/build_dealership.py
@@ -240,9 +249,9 @@ indices to 32-bit arrays. This does not change vertex coordinates, triangle orde
 
 Midnight Club: Los Angeles static previews are added with `python3 tools/import_mcla_catalog.py`,
 then `python3 tools/import_mcla_dealership.py`, `python3 tools/build_model_catalog.py` and
-`python3 tools/build_dealership.py`. The source-model showcase has independent LOD 0 GLBs
-and local native ZIP downloads; the dealership owns independent editable `models/MCLA_*.glb`
-copies. Repeat imports preserve edits. `--upgrade-unedited` refreshes only exact copies of
+`python3 tools/build_dealership.py`. The source showcase has LOD 0 GLBs and local native ZIP
+downloads. Dealership edits live at `models/MCLA_*.glb`.
+Repeat imports preserve edits. `--upgrade-unedited` refreshes the shared pin or exact copies of
 recorded sources and retains import history. Names use exact English UI key joins for 47 of
 106 source vehicles; the other entries retain source codes. The stock variant identifies the
 explicit static assembly convention. Wheel sizing, neutral paint and material simplification

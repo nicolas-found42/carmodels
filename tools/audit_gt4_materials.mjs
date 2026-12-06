@@ -4,7 +4,7 @@ import path from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {readGLB} from '../dealership/model-load.mjs';
+import {dealershipModelPath,readGLB} from '../dealership/model-load.mjs';
 import {parseEditableGLB} from '../dealership/editable-glb.mjs';
 import {correctGT4Materials,GT4_MATERIAL_PROFILE} from '../dealership/gt4-materials.mjs';
 const sha=b=>createHash('sha256').update(new Uint8Array(b)).digest('hex');
@@ -104,9 +104,14 @@ export async function auditGT4Materials(root=path.resolve(path.dirname(fileURLTo
  const source=JSON.parse(fs.readFileSync(path.join(root,'dealership/public/gran-turismo-4/index.json'))),sourceCars=source.cars;
  const rows=[];let cutouts=0,glass=0,frames=0,correctedCars=0,alreadyCorrectedCars=0;
  for(const c of cars) {
-  const file=path.join(root,'dealership',c.model.source.glb),data=fs.readFileSync(file),buffer=arrayBuffer(data),hash=sha(buffer);
+  const model=dealershipModelPath(c);
+  if(!model)throw Error('Unexpected dealership model path.');
+  const file=path.join(root,'dealership',model),data=fs.readFileSync(file),buffer=arrayBuffer(data),hash=sha(buffer);
   if(hash!==c.model.source.sha256)throw Error('Working catalog hash mismatch.');
-  const native=sourceCars.find(s=>s.code===c.sourceCode),sourceFile=path.join(root,'dealership/public/gran-turismo-4',native.file);
+  const native=sourceCars.find(s=>s.code===c.sourceCode);
+  if(!native||!native.file.startsWith('previews/')||native.file.includes('..'))throw Error('Missing source reference.');
+  if(model.startsWith('public/')&&model!=='public/gran-turismo-4/'+native.file)throw Error('Shared GLB differs from the recovered source reference.');
+  const sourceFile=path.join(root,'dealership/public/gran-turismo-4',native.file);
   const sourceData=fs.readFileSync(sourceFile);if(sha(sourceData)!==native.sha256)throw Error('Source catalog hash mismatch.');
   const result=await auditGT4MaterialCar(buffer,hash);
   const {buffer:derived,...counts}=result;

@@ -284,10 +284,16 @@ class Tests(unittest.TestCase):
             metadata = json.loads((dealer / "catalog.json").read_text())
             metadata[-1]["name"] = "User name"
             (dealer / "catalog.json").write_text(json.dumps(metadata))
-            old = self.snapshot(dealer)
             self.refreshed(extraction, output, identities)
-            self.assertEqual(import_cars(output, dealer, upgrade_unedited=True), 0)
-            self.assertEqual(self.snapshot(dealer), old)
+            self.assertEqual(import_cars(output, dealer, upgrade_unedited=True), 1)
+            self.assertEqual(model.read_bytes(), b"edited dealership model")
+            self.assertEqual(
+                json.loads((dealer / "catalog.json").read_text()), metadata
+            )
+            row = json.loads((output / "index.json").read_text())["cars"][0]
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertEqual(origin["sharedModel"]["sha256"], row["sha256"])
+            self.assertEqual(origin["latestSource"]["sha256"], row["sha256"])
 
     def test_refresh_rolls_back_directory_on_failed_install_or_final_verification(self):
         for failure in ("install", "verify"):

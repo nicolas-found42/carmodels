@@ -25,7 +25,7 @@ python3 -m http.server 8080 --directory dealership
 
 ### Dealership — the editable edition
 
-[`dealership.html`](dealership/dealership.html) is the default app: 1,307 cars across five games, each an independent editable GLB with catalog metadata, in-game performance bars, native paint presets where recovered, and a Blender-tested edit/export roundtrip. Search by name/year/code, filter by game and variant, orbit/zoom/pan, download any car as `.glb`.
+[`dealership.html`](dealership/dealership.html) is the default app: 1,307 cars across five games with catalog metadata, in-game performance bars and recovered native paint presets. The two viewers share the original GLB until a dealership edit is saved. Search by name, year or code, filter by game and variant, and download any car as a GLB.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dealership-views-dark.gif">
@@ -84,7 +84,7 @@ Each game tree keeps the same shape: `cars/` source tree, per-game README indexi
 ## Repository layout
 
 - `dealership/` — app entry points, shared vendor libraries and compiled browser data. See [the app guide](dealership/README.md).
-- `dealership/dealership/` — independent editable GLBs, catalog and initial-fork provenance. See [the editing guide](dealership/dealership/README.md).
+- `dealership/dealership/` — edited GLBs, catalog and pinned source references. See [the editing guide](dealership/dealership/README.md).
 - `dealership/public/` — compiled per-game indexes, GLBs, game paints and shading data; `models.json` joins them all.
 - `games/<game>/` — each game's source tree, with a README indexing its tools, notes, evidence and published files.
 - `research/` — recovery notes and evidence receipts. Open items are indexed in [research/README.md](research/README.md).
