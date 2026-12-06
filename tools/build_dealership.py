@@ -69,7 +69,7 @@ def bake_all(dealership, catalog):
     with ProcessPoolExecutor(os.cpu_count() or 1) as pool:
         return {
             job[0]: result
-            for job, result in zip(jobs, pool.map(_bake, jobs))
+            for job, result in zip(jobs, pool.map(_bake, jobs, chunksize=16))
         }
 
 
