@@ -16,11 +16,16 @@ import base64
 import math
 import build_dealership
 from build_dealership import DEALERSHIP, build, check, load_all
+from dealership_models import prepare_edit, resolve_model, shared_models
 from seed_dealership import seed
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def current_model(code):
+    return resolve_model(DEALERSHIP, code, shared_models(DEALERSHIP))[0]
 
 
 def write_glb(path, doc, binary):
@@ -36,10 +41,11 @@ class DealershipBuildTests(unittest.TestCase):
     def test_textured_worker_retains_only_used_fields_after_full_validation(self):
         entry = json.loads((DEALERSHIP / "catalog.json").read_text())[0]
         code = entry["code"]
-        path = DEALERSHIP / "models" / f"{code}.glb"
-        complete, error = build_dealership._bake((code, str(path), False))
+        path = current_model(code)
+        pins = shared_models(DEALERSHIP)
+        complete, error = build_dealership._bake((code, DEALERSHIP, pins, False))
         self.assertIsNone(error)
-        compact, error = build_dealership._bake((code, str(path), True))
+        compact, error = build_dealership._bake((code, DEALERSHIP, pins, True))
         self.assertIsNone(error)
         self.assertEqual(
             compact, {key: complete[key] for key in ("source", "triangleCount")}
@@ -56,10 +62,12 @@ class DealershipBuildTests(unittest.TestCase):
         for index in range(normal["count"]):
             changed[start + index * stride : start + index * stride + 12] = bytes(12)
         with tempfile.TemporaryDirectory() as temp:
-            model = Path(temp) / "bad.glb"
+            work = Path(temp)
+            (work / "models").mkdir()
+            model = work / "models" / f"{code}.glb"
             write_glb(model, doc, changed)
             for textured in (False, True):
-                baked, error = build_dealership._bake((code, str(model), textured))
+                baked, error = build_dealership._bake((code, work, {}, textured))
                 self.assertIsNone(baked)
                 self.assertIsInstance(error, ValueError)
                 self.assertIn("normal is zero", str(error))
@@ -131,12 +139,16 @@ class DealershipBuildTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "singular transform"):
                 bake_car("CUSTOM", model.read_bytes(), source_mode=False)
 
-    def test_all_editable_copies_are_independent_files(self):
+    def test_catalog_uses_pinned_originals_or_independent_overrides(self):
         catalog = json.loads((DEALERSHIP / "catalog.json").read_text())
-        origins = {
-            r["code"]: r
-            for r in json.loads((DEALERSHIP / "origins.json").read_text())["cars"]
+        pins = shared_models(DEALERSHIP)
+        originals = {
+            row["id"]: row
+            for row in json.loads(
+                (DEALERSHIP.parent / "public/models.json").read_text()
+            )["cars"]
         }
+        self.assertTrue(pins)
         self.assertEqual(
             len(
                 [
@@ -149,42 +161,89 @@ class DealershipBuildTests(unittest.TestCase):
         )
         for entry in catalog:
             code = entry["code"]
-            if entry.get("displayMode") == "native-package":
-                copy = DEALERSHIP / entry["nativePackage"]["file"]
-                source = (
-                    ROOT
-                    / f"dealership/public/{entry['game']}/native/{entry['sourceCode']}.dat"
+            game = entry.get("game", "ford-racing-2")
+            if game == "midnight-club-3-remix":
+                native = DEALERSHIP / entry["nativePackage"]["file"]
+                original = (
+                    DEALERSHIP.parent
+                    / f"public/{game}/native/{entry['sourceCode']}.dat"
                 )
+                self.assertEqual(sha(native), sha(original))
+                self.assertFalse(os.path.samefile(native, original))
+            if entry.get("displayMode") == "native-package":
+                continue
+            path, name, digest = resolve_model(DEALERSHIP, code, pins)
+            if digest:
+                identity = entry.get("id") or f"{game}/{entry.get('sourceCode', code)}"
+                original = originals[identity]
+                self.assertEqual(name, "public/" + original["file"])
+                self.assertEqual(digest, original["sha256"])
+                self.assertEqual(sha(path), digest)
             else:
-                copy = DEALERSHIP / "models" / f"{code}.glb"
-                if entry.get("game") == "midnight-club-3-remix":
-                    source = ROOT / origins[code]["latestSource"]["glb"]
-                    native = DEALERSHIP / entry["nativePackage"]["file"]
-                    original = (
-                        ROOT
-                        / f"dealership/public/{entry['game']}/native/{entry['sourceCode']}.dat"
+                self.assertEqual(path.stat().st_nlink, 1)
+
+    def test_shared_model_pin_and_prepare_edit(self):
+        code = "GRAN_TORINO"
+        original = current_model(code).read_bytes()
+        digest = hashlib.sha256(original).hexdigest()
+        entry = next(
+            row
+            for row in json.loads((DEALERSHIP / "catalog.json").read_text())
+            if row["code"] == code
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            dealer = site / "dealership"
+            dealer.mkdir()
+            name = "public/test/Gran Torino.glb"
+            source = site / name
+            source.parent.mkdir(parents=True)
+            source.write_bytes(original)
+            (dealer / "catalog.json").write_text(json.dumps([entry]))
+            origins = dealer / "origins.json"
+
+            def pin(file):
+                origins.write_text(
+                    json.dumps(
+                        {
+                            "cars": [
+                                {
+                                    "code": code,
+                                    "sharedModel": {"glb": file, "sha256": digest},
+                                }
+                            ]
+                        }
                     )
-                    self.assertEqual(native.read_bytes(), original.read_bytes())
-                    self.assertFalse(os.path.samefile(native, original))
-                elif entry.get("game") in (
-                    "gran-turismo-4",
-                    "midnight-club-los-angeles",
-                ):
-                    source = (
-                        ROOT
-                        / f"dealership/public/{entry['game']}/previews/{entry['sourceCode']}.glb"
-                    )
-                elif entry.get("game") == "gran-turismo":
-                    source = (
-                        ROOT
-                        / f"dealership/public/gran-turismo/{entry['sourceCode']}.glb"
-                    )
-                else:
-                    source = ROOT / f"dealership/public/ford-racing-2/{code}.glb"
-            self.assertFalse(copy.is_symlink())
-            self.assertEqual(copy.stat().st_nlink, 1)
-            self.assertFalse(os.path.samefile(copy, source))
-        # Copies are intentionally editable: equality with source is not an invariant.
+                )
+
+            pin("public/../escape.glb")
+            with self.assertRaisesRegex(ValueError, "invalid shared model pin"):
+                load_all(dealer)
+            pin(name)
+            output = site / "public/dealership/cars.json"
+            first = build(dealer, output)[0]["model"]["source"]
+            self.assertEqual((first["glb"], first["sha256"]), (name, digest))
+            self.assertFalse((dealer / "models").exists())
+            source.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "manifest pin"):
+                check(dealer, output)
+            with self.assertRaisesRegex(ValueError, "hash differs"):
+                prepare_edit(dealer, code)
+            source.write_bytes(original)
+            model = prepare_edit(dealer, code)
+            self.assertFalse(os.path.samefile(model, source))
+            self.assertEqual(build(dealer, output)[0]["model"]["source"], first)
+            doc, binary = read_glb(model.read_bytes())
+            root = doc["scenes"][doc["scene"]]["nodes"][0]
+            doc["nodes"][root]["scale"] = [1, 1, 1.2]
+            write_glb(model, doc, binary)
+            self.assertEqual(prepare_edit(dealer, code), model)
+            edited = build(dealer, output)[0]["model"]["source"]
+            self.assertEqual(edited["glb"], f"dealership/models/{code}.glb")
+            self.assertEqual(edited["sha256"], sha(model))
+            self.assertNotEqual(edited["sha256"], digest)
+            self.assertEqual(sha(source), digest)
+            check(dealer, output)
 
     def test_edit_compile_and_repeat_preserve_working_models_and_sources(self):
         source_hashes = {
@@ -303,7 +362,7 @@ class DealershipBuildTests(unittest.TestCase):
             (work / "models").mkdir()
             for entry in catalog:
                 shutil.copyfile(
-                    DEALERSHIP / "models" / f"{entry['code']}.glb",
+                    current_model(entry["code"]),
                     work / "models" / f"{entry['code']}.glb",
                 )
             (work / "catalog.json").write_text(json.dumps(catalog))
@@ -350,18 +409,19 @@ class DealershipBuildTests(unittest.TestCase):
             catalog = work / "catalog.json"
             catalog.write_text(json.dumps([entry]))
             model = work / "models" / f"{code}.glb"
-            model.symlink_to(DEALERSHIP / "models" / f"{code}.glb")
+            source = current_model(code)
+            model.symlink_to(source)
             with self.assertRaisesRegex(ValueError, "independent file"):
                 load_all(work)
             model.unlink()
             # A hard link is just as unsafe as a symlink for editing.
-            os.link(DEALERSHIP / "models" / f"{code}.glb", model)
+            os.link(source, model)
             try:
                 with self.assertRaisesRegex(ValueError, "independent file"):
                     load_all(work)
             finally:
                 model.unlink()
-            shutil.copyfile(DEALERSHIP / "models" / f"{code}.glb", model)
+            shutil.copyfile(source, model)
             for bad in [
                 [],
                 {},

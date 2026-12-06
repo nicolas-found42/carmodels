@@ -6,7 +6,7 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {parseEditableGLB} from '../dealership/editable-glb.mjs';
 import {enhanceGT4GLB} from '../dealership/gt4-refinement.mjs';
-import {readGLB} from '../dealership/model-load.mjs';
+import {dealershipModelPath,readGLB} from '../dealership/model-load.mjs';
 
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const arrayBuffer=bytes=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
@@ -100,10 +100,12 @@ export function auditGT4Collection(root) {
  const sourceIndex=JSON.parse(fs.readFileSync(path.join(dealership,'public/gran-turismo-4/index.json')));
  const sourceRows=new Map(sourceIndex.cars.map(row=>[row.code,row])),cars=[];
  for(const car of catalog.filter(c=>c.game==='gran-turismo-4')) {
-  const filename=path.resolve(dealership,car.model.source.glb);
-  if(!filename.startsWith(path.join(dealership,'dealership/models')+path.sep))throw Error('Unexpected dealership model path.');
+  const model=dealershipModelPath(car);
+  if(!model)throw Error('Unexpected dealership model path.');
+  const filename=path.join(dealership,model);
   const source=sourceRows.get(car.sourceCode);
   if(!source||!source.file.startsWith('previews/')||source.file.includes('..'))throw Error('Missing source reference.');
+  if(model.startsWith('public/')&&model!=='public/gran-turismo-4/'+source.file)throw Error('Shared GLB differs from the recovered source reference.');
   const sourcePath=path.join(dealership,'public/gran-turismo-4',source.file),sourceBefore=digest(fs.readFileSync(sourcePath));
   if(sourceBefore!==source.sha256)throw Error('Source GLB differs from its pinned hash.');
   const before=fs.readFileSync(filename);let row;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add verified Gran Turismo exports as independent editable dealership models.
+"""Add verified Gran Turismo exports to the dealership.
 
 Existing catalog entries and models are preserved, including later edits. No
 performance or retail names are inferred from community archive identifiers.
@@ -14,6 +14,13 @@ import re
 import tempfile
 
 from bake_models import ROOT, bake_car, read_glb
+from dealership_models import (
+    model_override,
+    previous_shared_model,
+    resolve_model,
+    shared_record,
+    update_shared_model,
+)
 from gt_metadata import validate_model_metadata
 
 
@@ -162,12 +169,7 @@ def legacy_migrations(
     def retire(old, allow_edit=False):
         code = old["code"]
         target = destination / "models" / f"{code}.glb"
-        if (
-            target.is_symlink()
-            or target.resolve().parent != (destination / "models").resolve()
-        ):
-            raise ValueError("Editable GT model path is invalid")
-        data = target.read_bytes()
+        has_override = model_override(target)
         origin = provenance.get(code)
         previous = (
             origin.get("latestSource", origin.get("initialSource", {}))
@@ -178,11 +180,24 @@ def legacy_migrations(
             "sourceCode"
         ):
             raise ValueError("Editable GT source provenance conflicts")
-        edited = sha(data) != previous.get("sha256")
-        if edited and not allow_edit:
-            raise ValueError(f"{code}: edited duplicate cannot be retired")
-        bake_car(code, data, source_mode=False)
-        retired[code] = (target, data)
+        if has_override:
+            data = target.read_bytes()
+            edited = sha(data) != previous["sha256"]
+            if edited and not allow_edit:
+                raise ValueError(f"{code}: edited duplicate cannot be retired")
+        else:
+            previous_shared_model(origin, previous["sha256"])
+            edited, data = False, None
+            if allow_edit and not upgrade_unedited:
+                source, _, digest = resolve_model(
+                    destination, code, {code: origin["sharedModel"]}
+                )
+                data = source.read_bytes()
+                if sha(data) != digest:
+                    raise ValueError(f"{code}: shared GLB hash differs from its pin")
+        if data is not None:
+            bake_car(code, data, source_mode=False)
+        retired[code] = target if has_override else None
         return {"catalog": old, "origin": origin}, data, previous, edited
 
     for row in rows:
@@ -251,6 +266,9 @@ def legacy_migrations(
                 }
             )
             origin["retiredVariants"] = records
+            origin.pop(
+                "sharedModel", None
+            )  # A retired path is not the new canonical source.
             data, previous, edited = chosen
             use_source = upgrade_unedited and not edited
             origin["latestSource"] = {
@@ -357,6 +375,9 @@ def import_cars(
                 raise ValueError(
                     "GT catalog metadata differs from embedded native metadata"
                 )
+        shared = shared_record(
+            destination, "gran-turismo", source, model, row["sha256"]
+        )
         if code in existing:
             old = existing[code]
             if (
@@ -369,12 +390,8 @@ def import_cars(
             if not upgrade_unedited:
                 continue
             target = destination / "models" / f"{code}.glb"
-            if (
-                target.is_symlink()
-                or target.resolve().parent != (destination / "models").resolve()
-            ):
-                raise ValueError("Editable GT model path is invalid")
-            working = target.read_bytes()
+            has_override = model_override(target)
+            working = target.read_bytes() if has_override else None
             origin = origin_entries.get(code)
             previous = (
                 origin.get("latestSource", origin.get("initialSource", {}))
@@ -389,13 +406,31 @@ def import_cars(
             metadata_changed = refresh_catalog_metadata(old, entry, origin, row["code"])
             # Only an exact copy of its recorded source may be upgraded. User edits
             # (including metadata edits) remain owned by the working dealership.
-            if sha(working) != previous.get("sha256") or sha(working) == row["sha256"]:
+            working_sha = (
+                sha(working)
+                if has_override
+                else previous_shared_model(origin, previous["sha256"])
+            )
+            edited = working_sha != previous["sha256"]
+            old_pin = origin.get("sharedModel")
+            refreshing_shared = old_pin is not None and shared is not None
+            if (
+                edited
+                and not refreshing_shared
+                or (
+                    row["sha256"] == previous["sha256"]
+                    and (not refreshing_shared or shared == old_pin)
+                )
+            ):
                 upgraded += int(metadata_changed)
                 continue
             bake_car(code, data, source_mode=False)
-            payloads.append((target, data, working))
-            previous_doc, _ = read_glb(working)
-            source_limits = previous_doc.get("extras", {}).get("claim_limits", [])
+            update_shared_model(origin, shared, has_override)
+            source_limits = previous.get("claimLimits", [])
+            if working is not None and not edited and working_sha != row["sha256"]:
+                payloads.append((target, data, working))
+                previous_doc, _ = read_glb(working)
+                source_limits = previous_doc.get("extras", {}).get("claim_limits", [])
             old_limits = old.get("claimLimits", [])
             if any(
                 not isinstance(values, list)
@@ -418,14 +453,16 @@ def import_cars(
             old["claimLimits"] = list(
                 dict.fromkeys([*entry["claimLimits"], *custom_limits])
             )
-            origin.setdefault("sourceUpgrades", []).append(
-                {"fromSha256": previous["sha256"], "toSha256": row["sha256"]}
-            )
+            if row["sha256"] != previous["sha256"]:
+                origin.setdefault("sourceUpgrades", []).append(
+                    {"fromSha256": previous["sha256"], "toSha256": row["sha256"]}
+                )
             origin["latestSource"] = {
                 "game": "gran-turismo",
                 "code": row["code"],
                 "glb": "public/gran-turismo/" + row["file"],
                 "sha256": row["sha256"],
+                "claimLimits": row.get("claim_limits", []),
             }
             upgraded += 1
             continue
@@ -439,6 +476,7 @@ def import_cars(
             key: copy.deepcopy(entry[key]) for key in METADATA_FIELDS
         }
         migration = migrations.get(code)
+        working = None
         if migration:
             entry, origin, working = migration
             if working is not None:
@@ -457,15 +495,22 @@ def import_cars(
         if row.get("native_metadata") is not None:
             origin["latestMetadata"] = source_metadata_defaults
         added.append(entry)
-        payloads.append((target, data, None))
+        if shared is not None and working is None:
+            origin["sharedModel"] = shared
+            provenance = origin.get("latestSource", origin["initialSource"])
+            provenance["claimLimits"] = row.get("claim_limits", [])
+        else:
+            payloads.append((target, data, None))
         origins["cars"].append(origin)
     if not added and not upgraded and not retired:
         return 0
+    if payloads:
+        (destination / "models").mkdir(exist_ok=True)
     original_catalog, original_origins = (
         catalog_path.read_bytes(),
         origins_path.read_bytes(),
     )
-    # Stage every copy and metadata before touching the working dealership.
+    # Stage local overrides and metadata before touching the dealership.
     with tempfile.TemporaryDirectory(
         prefix=".gt-import-", dir=destination.parent
     ) as temp:
@@ -478,7 +523,7 @@ def import_cars(
         (stage / "origins.json").write_text(json.dumps(origins, indent=1) + "\n")
         moved, quarantined = [], []
         try:
-            for target, _ in retired.values():
+            for target in (p for p in retired.values() if p is not None):
                 saved = stage / ("retired-" + target.name)
                 target.replace(saved)
                 quarantined.append((target, saved))
@@ -514,7 +559,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--upgrade-unedited",
         action="store_true",
-        help="Refresh only models equal to their recorded source; preserve edited models",
+        help="Refresh published sources and unedited working models; preserve edited files",
     )
     parser.add_argument(
         "--consolidate",

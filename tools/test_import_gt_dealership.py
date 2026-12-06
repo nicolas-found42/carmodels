@@ -176,8 +176,12 @@ class GTImportTests(unittest.TestCase):
                 (refreshed["name"], refreshed["kg"]), ("Owner label", 1400)
             )
 
-    def legacy_fixture(self, base):
+    def legacy_fixture(self, base, shared=False):
         source, dest, day = self.fixture(base)
+        if shared:
+            published = base / "public" / "gran-turismo"
+            published.parent.mkdir()
+            source = source.rename(published)
         night = {
             **day,
             "code": "simulation/_test/night",
@@ -240,6 +244,35 @@ class GTImportTests(unittest.TestCase):
             self.assertEqual(
                 after, {p: p.read_bytes() for p in dest.rglob("*") if p.is_file()}
             )
+
+    def test_consolidation_retires_shared_variants_after_publishing_canonical(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, dest, row = self.legacy_fixture(Path(tmp), shared=True)
+            for old in row["aliases"]:
+                (source / f"{old}.glb").unlink()
+            self.assertEqual(import_cars(source, dest, True, True), 1)
+            self.assertFalse(list((dest / "models").glob("GT_*.glb")))
+            origin = json.loads((dest / "origins.json").read_text())["cars"][0]
+            self.assertEqual(
+                origin["sharedModel"],
+                {"glb": f"public/gran-turismo/{row['file']}", "sha256": row["sha256"]},
+            )
+            self.assertEqual(len(origin["retiredVariants"]), 2)
+            self.assertEqual(import_cars(source, dest, True, True), 0)
+            target = dest / "models/GT_SIMULATION__TEST.glb"
+            target.write_bytes(b"edited working model")
+            updated = self.change_source(source, row)
+            self.assertEqual(import_cars(source, dest, True, True), 1)
+            self.assertEqual(target.read_bytes(), b"edited working model")
+            origin = json.loads((dest / "origins.json").read_text())["cars"][0]
+            self.assertEqual(
+                origin["sharedModel"]["sha256"], hashlib.sha256(updated).hexdigest()
+            )
+            self.assertEqual(
+                origin["latestSource"]["sha256"], origin["sharedModel"]["sha256"]
+            )
+            car = json.loads((dest / "catalog.json").read_text())[1]
+            self.assertEqual((car["name"], car["ownerNote"]), ("Owner name", "Keep me"))
 
     def test_consolidation_invalid_source_or_edited_duplicate_leaves_all_files_intact(
         self,
@@ -389,13 +422,13 @@ class GTImportTests(unittest.TestCase):
             0
         ]
         shutil.copyfile(
-            ROOT / f"dealership/dealership/models/{initial['code']}.glb",
+            ROOT / f"dealership/public/ford-racing-2/{initial['code']}.glb",
             dest / f"models/{initial['code']}.glb",
         )
         (dest / "catalog.json").write_text(json.dumps([initial]))
         (dest / "origins.json").write_text(json.dumps({"schema": 1, "cars": []}))
         data = (
-            ROOT / f"dealership/dealership/models/{initial['code']}.glb"
+            ROOT / f"dealership/public/ford-racing-2/{initial['code']}.glb"
         ).read_bytes()
         (source / "simulation/_test/day.glb").write_bytes(data)
         row = dict(

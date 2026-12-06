@@ -117,10 +117,10 @@ class PreviewImportTest(unittest.TestCase):
                 self.assertEqual((dealer / "catalog.json").read_bytes(), before)
                 self.assertFalse((dealer / "models" / f"{entry['code']}.glb").exists())
 
-    def changed_source(self, source, row):
+    def changed_source(self, source, row, revision=2):
         path = source / row["file"]
         doc, binary = read_glb(path.read_bytes())
-        doc["extras"]["conversion_revision"] = 2
+        doc["extras"]["conversion_revision"] = revision
         encoded = json.dumps(doc).encode()
         encoded += b" " * (-len(encoded) % 4)
         data = (
@@ -245,6 +245,60 @@ class PreviewImportTest(unittest.TestCase):
             self.assertEqual(
                 import_mc3_previews.publish_source_previews(source, public), 0
             )
+
+    def test_first_custom_conversion_coexists_with_the_published_original(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dealer, source, entry, row, public = self.source_fixture(
+                Path(tmp).resolve()
+            )
+            import_mc3_previews.publish_source_previews(source, public)
+            original = public / "previews" / row["file"]
+            published_bytes = original.read_bytes()
+            custom = self.changed_source(source, row)
+            self.assertNotEqual(custom, published_bytes)
+            self.assertEqual(import_previews(source, dealer), 1)
+            target = dealer / "models" / f"{entry['code']}.glb"
+            self.assertEqual(target.read_bytes(), custom)
+            self.assertEqual(original.read_bytes(), published_bytes)
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertNotIn("sharedModel", origin)
+
+    def test_shared_import_uses_published_conversion_and_preserves_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dealer, source, entry, row, public = self.source_fixture(
+                Path(tmp).resolve()
+            )
+            import_mc3_previews.publish_source_previews(source, public)
+            self.assertEqual(import_previews(source, dealer), 1)
+            target = dealer / "models" / f"{entry['code']}.glb"
+            self.assertFalse(target.exists())
+            path = f"public/midnight-club-3-remix/previews/{entry['sourceCode']}.glb"
+            before = {"glb": path, "sha256": row["sha256"]}
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertEqual(origin["sharedModel"], before)
+
+            self.changed_source(source, row)
+            self.assertEqual(import_previews(source, dealer), 0)
+            with self.assertRaisesRegex(ValueError, "Publish the MC3 source"):
+                import_previews(source, dealer, refresh_unedited=True)
+            import_mc3_previews.publish_source_previews(source, public, refresh=True)
+            self.assertEqual(import_previews(source, dealer, refresh_unedited=True), 1)
+            self.assertFalse(target.exists())
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertEqual(
+                origin["sharedModel"], {"glb": path, "sha256": row["sha256"]}
+            )
+            target.write_bytes(b"edited working model")
+            updated = self.changed_source(source, row, revision=3)
+            import_mc3_previews.publish_source_previews(source, public, refresh=True)
+            self.assertEqual(import_previews(source, dealer, refresh_unedited=True), 1)
+            self.assertEqual(target.read_bytes(), b"edited working model")
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertEqual(
+                origin["sharedModel"], {"glb": path, "sha256": sha(updated)}
+            )
+            self.assertEqual(origin["latestSource"]["sha256"], sha(updated))
+            self.assertEqual(import_previews(source, dealer, refresh_unedited=True), 0)
 
     def test_source_refresh_rejects_corruption_and_preserves_native_files(self):
         with tempfile.TemporaryDirectory() as tmp:

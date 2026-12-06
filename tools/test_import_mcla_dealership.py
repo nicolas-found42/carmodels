@@ -13,9 +13,11 @@ from import_mcla_dealership import entry_for, import_cars
 from test_import_mcla_catalog import CODE, export, fixture
 
 
-def setup(root):
+def setup(root, shared=False):
     extraction, source, identities = fixture(root)
     export(extraction, source, identities)
+    if not shared:
+        source = source.rename(root / "public" / "custom")
     dealer = root / "dealer"
     dealer.mkdir()
     (dealer / "models").mkdir()
@@ -58,6 +60,36 @@ class Tests(unittest.TestCase):
                 json.loads((dealer / "catalog.json").read_text())[-1]["name"],
                 "Custom name",
             )
+
+    def test_published_import_records_a_shared_pin_without_copying(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, dealer = setup(Path(temp).resolve(), shared=True)
+            self.assertEqual(import_cars(source, dealer), 1)
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            row = json.loads((source / "index.json").read_text())["cars"][0]
+            self.assertEqual(
+                origin["sharedModel"],
+                {
+                    "glb": f"public/midnight-club-los-angeles/{row['file']}",
+                    "sha256": row["sha256"],
+                },
+            )
+            self.assertEqual(list((dealer / "models").iterdir()), [])
+            self.assertEqual(import_cars(source, dealer, True), 0)
+            target = dealer / "models" / ("MCLA_" + CODE.upper() + ".glb")
+            target.write_bytes(b"edited working model")
+            path = source / row["file"]
+            doc, binary = read_glb(path.read_bytes())
+            doc["asset"]["generator"] = "updated shared source"
+            write_glb(path, doc, binary)
+            data = path.read_bytes()
+            row.update(bytes=len(data), sha256=sha(data))
+            (source / "index.json").write_text(json.dumps({"cars": [row]}))
+            self.assertEqual(import_cars(source, dealer, True), 1)
+            self.assertEqual(target.read_bytes(), b"edited working model")
+            origin = json.loads((dealer / "origins.json").read_text())["cars"][0]
+            self.assertEqual(origin["sharedModel"]["sha256"], sha(data))
+            self.assertEqual(origin["latestSource"]["sha256"], sha(data))
 
     def test_upgrade_unedited_preserves_metadata_and_history(self):
         with tempfile.TemporaryDirectory() as temp:

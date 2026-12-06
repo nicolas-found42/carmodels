@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {loadEditableGLB} from './editable-glb.mjs';
-import {assetURL} from './model-load.mjs';
+import {assetURL, dealershipModelPath, dealershipModelURL} from './model-load.mjs';
 import {normaliseColourTint} from './materials.mjs';
 
 export const gameId = c => c.game || 'ford-racing-2';
@@ -34,7 +34,7 @@ export function resolveCarAlias(cars, requested, key='id') {
 }
 export function dealershipDownload(c) {
   return isNativePackage(c) ? {href:assetURL('./'+c.model.source.package), filename:c.code+'-dealership.dat', label:'Download native package (.dat)'} :
-    {href:assetURL(`./dealership/models/${c.code}.glb`), filename:c.code+'-dealership.glb', label:'Download dealership model (.glb)'};
+    {href:assetURL(dealershipModelURL(c)), filename:c.code+'-dealership.glb', label:'Download dealership model (.glb)'};
 }
 export function matchesVariant(c, variant) {
   return !variant || (variant==='arcade' ? c.sourceCollection==='arcade' : c.sourceVariant===variant);
@@ -67,7 +67,7 @@ export function decodeModel(c) {
   const fail = () => { throw Error(`${c.code}: invalid dealership model.`); };
   if (!s || s.schema !== 4 || !Array.isArray(s.parts) || s.parts.length < 1 || s.parts.length > 3 ||
       !Array.isArray(s.bounds) || s.bounds.length !== 6 || !s.bounds.every(Number.isFinite) ||
-      !s.source || s.source.glb !== `dealership/models/${c.code}.glb` || !/^[a-f0-9]{64}$/.test(s.source.sha256) ||
+      !dealershipModelPath(c) || !/^[a-f0-9]{64}$/.test(s.source.sha256) ||
       s.source.preset !== 'dealership' || !Array.isArray(s.wheelHubs) || s.wheelHubs.length > 16) fail();
   if (s.bounds.some((v,i) => i < 3 && v >= s.bounds[i+3]) || Math.abs(s.bounds[1]) > 1e-5) fail();
   if (s.wheelHubs.some(h => !h || !Array.isArray(h.position) || h.position.length !== 3 || !h.position.every(Number.isFinite))) fail();
@@ -192,7 +192,7 @@ export function validateCars(cars) {
          !Number.isInteger(s.nativeMembers) || s.nativeMembers<=0 || s.nativeMembers>100000 ||
          !/^vp_[a-z0-9_]+$/.test(c.sourceCode) || c.code!=='MC3_'+c.sourceCode.toUpperCase())throw Error(`${c.code}: invalid native dealership package.`);
     } else if(c.model?.schema===2) {
-      if(c.displayMode!=='textured-glb' || !c.model.source || c.model.source.glb!==`dealership/models/${c.code}.glb` ||
+      if(c.displayMode!=='textured-glb' || !dealershipModelPath(c) ||
          c.model.source.preset!=='dealership' || !/^[a-f0-9]{64}$/.test(c.model.source.sha256) ||
          !Number.isInteger(c.model.triangleCount) || c.model.triangleCount<=0)throw Error(`${c.code}: invalid textured dealership model.`);
     } else decodeModel(c);

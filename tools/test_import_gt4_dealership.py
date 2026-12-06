@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 from bake_models import ROOT, read_glb
+from dealership_models import resolve_model
 from gt4_specdb import car_specs
 from import_gt4_dealership import SPECDB, entry_for, import_cars
 
@@ -37,12 +38,12 @@ def fixture(root):
     return source, dest, rows
 
 
-def change_source(source, rows, code):
+def change_source(source, rows, code, generator="Updated source fixture"):
     """Rewrite one preview's JSON (generator text) and rehash its row."""
     row = next(r for r in rows if r["code"] == code)
     path = source / row["file"]
     doc, binary = read_glb(path.read_bytes())
-    doc["asset"]["generator"] = "Updated source fixture"
+    doc["asset"]["generator"] = generator
     encoded = json.dumps(doc).encode()
     encoded += b" " * (-len(encoded) % 4)
     data = (
@@ -147,6 +148,54 @@ class DealershipImportTests(unittest.TestCase):
                         hashlib.sha256(updated).hexdigest(),
                     )
                     self.assertEqual(len(origin["sourceUpgrades"]), 1)
+
+    def test_published_import_refreshes_the_fallback_without_touching_edits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            source, dest, rows = fixture(root)
+            published = root / "public" / "gran-turismo-4"
+            published.parent.mkdir()
+            source.rename(published)
+            self.assertEqual(import_cars(published, dest), 2)
+            target = dest / "models/GT4_ACRA0001.glb"
+            self.assertFalse(target.exists())
+
+            def origin():
+                return next(
+                    entry
+                    for entry in json.loads((dest / "origins.json").read_text())["cars"]
+                    if entry["code"] == "GT4_ACRA0001"
+                )
+
+            before = origin()["sharedModel"]
+            self.assertEqual(
+                before["glb"], "public/gran-turismo-4/previews/acra0001.glb"
+            )
+            updated = change_source(published, rows, "acra0001")
+            self.assertEqual(import_cars(published, dest), 0)
+            self.assertEqual(origin()["sharedModel"], before)
+            self.assertEqual(import_cars(published, dest, upgrade_unedited=True), 1)
+            self.assertFalse(target.exists())
+            after = origin()["sharedModel"]
+            self.assertEqual(after["sha256"], hashlib.sha256(updated).hexdigest())
+            target.write_bytes(b"edited override")
+            updated = change_source(published, rows, "acra0001", "Second source update")
+            self.assertEqual(import_cars(published, dest, upgrade_unedited=True), 1)
+            self.assertEqual(target.read_bytes(), b"edited override")
+            current = origin()
+            self.assertEqual(
+                current["sharedModel"]["sha256"], hashlib.sha256(updated).hexdigest()
+            )
+            self.assertEqual(
+                current["latestSource"]["sha256"], current["sharedModel"]["sha256"]
+            )
+            self.assertEqual(import_cars(published, dest, upgrade_unedited=True), 0)
+            target.unlink()
+            resolved, _, digest = resolve_model(
+                dest, "GT4_ACRA0001", {"GT4_ACRA0001": current["sharedModel"]}
+            )
+            self.assertEqual(resolved.read_bytes(), updated)
+            self.assertEqual(digest, current["latestSource"]["sha256"])
 
     def test_conflict_and_corruption_controls(self):
         with tempfile.TemporaryDirectory() as temp:

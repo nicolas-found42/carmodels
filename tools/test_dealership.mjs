@@ -11,7 +11,17 @@ const dealershipPage = fs.readFileSync(new URL('../dealership/dealership.html',i
 const sourcePage = fs.readFileSync(new URL('../dealership/recovered.html',import.meta.url),'utf8');
 assert.match(dealershipPage,/fetchCars\('\.\/public\/dealership\/cars.json'\)/);
 assert(!dealershipPage.includes('silhouette')&&!dealershipPage.includes('Silhouette'),'old visible terminology removed');
-assert.equal(dealershipDownload(cars[0]).href,`./dealership/models/${cars[0].code}.glb`,'dealership downloads its own copies');
+assert.equal(dealershipDownload(cars[0]).href,'./'+cars[0].model.source.glb,'download uses the catalog model');
+const sharedCar=structuredClone(cars[0]);
+sharedCar.model.source.glb='public/ford-racing-2/car #1%.glb';
+assert.equal(validateCars([sharedCar]).length,1);
+assert.equal(dealershipDownload(sharedCar).href,'./public/ford-racing-2/car%20%231%25.glb');
+for(const path of ['dealership/models/OTHER.glb','public/other-game/car.glb','public/ford-racing-2/../car.glb',
+  'public/ford-racing-2/\\other.glb','public/ford-racing-2//car.glb','//example.com/car.glb','https://example.com/car.glb']) {
+  const invalid=structuredClone(sharedCar);invalid.model.source.glb=path;
+  assert.throws(()=>validateCars([invalid]),/invalid textured dealership model/);
+  assert.throws(()=>dealershipDownload(invalid),/invalid dealership model path/);
+}
 assert.match(sourcePage,/public\/models.json/,'source showcase retains its own corpus');
 assert.match(sourcePage,/<h1>Source model library<\/h1>/);
 assert(!cars.some(c=>c.game==='redline'),'dealership catalog must exclude Redline cars');

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from bake_models import bake_car, read_glb
 from build_dealership import build, check
+from dealership_models import resolve_model, shared_models
 
 
 def hashes(paths):
@@ -36,7 +37,8 @@ def export(path):
 
 def run():
     assert bpy.app.version == (4, 5, 14), "Use pinned Blender 4.5.14"
-    source = ROOT / "dealership/dealership/models/GRAN_TORINO.glb"
+    dealership = ROOT / "dealership/dealership"
+    source = resolve_model(dealership, "GRAN_TORINO", shared_models(dealership))[0]
     paths = list((ROOT / "dealership/public/ford-racing-2").glob("*.glb")) + list(
         (ROOT / "dealership/dealership/models").glob("*.glb")
     )

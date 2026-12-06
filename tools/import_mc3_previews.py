@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upgrade existing native MC3 dealer identities with independent editable previews."""
+"""Upgrade existing native MC3 dealership identities with editable previews."""
 
 import argparse
 import copy
@@ -9,6 +9,12 @@ import re
 import tempfile
 
 from bake_models import ROOT, bake_car, read_glb
+from dealership_models import (
+    model_override,
+    previous_shared_model,
+    shared_record,
+    update_shared_model,
+)
 from export_mc3_models import DEFAULT
 from import_mc3_catalogs import (
     GAME,
@@ -243,7 +249,16 @@ def import_previews(
     rows = json.loads((source / "index.json").read_text())["cars"]
     if not isinstance(rows, list) or not rows:
         raise ValueError("preview index empty")
-    seen, payloads = set(), []
+    published = destination.parent / "public" / GAME
+    published_index = published / "index.json"
+    regular(published_index)
+    published_rows = {}
+    if published_index.is_file():
+        entries = json.loads(published_index.read_text())["cars"]
+        published_rows = {entry["code"]: entry for entry in entries}
+        if len(published_rows) != len(entries):
+            raise ValueError("published source preview identities duplicated")
+    seen, payloads, imported = set(), [], 0
     for row in rows:
         identifier = row["code"]
         if (
@@ -277,38 +292,40 @@ def import_previews(
             raise ValueError("native source provenance differs")
         target = destination / "models" / f"{code}.glb"
         regular(target)
-        previous = target.read_bytes() if target.exists() else None
-        if previous is not None:
+        has_override = model_override(target)
+        previous = target.read_bytes() if has_override else None
+        edited = False
+        if has_override or old.get("displayMode") != "native-package":
             latest = origin.get("latestSource", {})
             if latest.get("profile") != PROFILE or latest.get("code") != identifier:
                 raise ValueError("existing model lacks matching preview provenance")
-            # Updates are opt-in and only replace a byte-identical imported copy.
-            if not refresh_unedited or sha(previous) != latest.get("sha256"):
+            working_sha = (
+                sha(previous)
+                if has_override
+                else previous_shared_model(origin, latest["sha256"])
+            )
+            edited = working_sha != latest.get("sha256")
+            if not refresh_unedited or (edited and "sharedModel" not in origin):
                 continue
-        elif old.get("displayMode") != "native-package":
-            raise ValueError("converted dealership model is missing")
+        published_row = published_rows.get(identifier, {})
+        shared = None
+        if published_row.get("sha256") == row["sha256"]:
+            if source_preview(published_row, published) != data:
+                raise ValueError("published MC3 preview differs from conversion")
+            shared = shared_record(
+                destination,
+                GAME,
+                published,
+                published / published_row["file"],
+                row["sha256"],
+            )
+        if shared is None and "sharedModel" in origin:
+            raise ValueError(
+                "Publish the MC3 source preview before importing its shared model"
+            )
         limits = row["claim_limits"]
         if not isinstance(limits, list) or any(not isinstance(x, str) for x in limits):
             raise ValueError("preview claim limits invalid")
-        former_limits = origin.get("previewConversion", {}).get("claim_limits", [])
-        standard = [
-            *NATIVE_LIMITS,
-            *former_limits,
-            "Independent editable preview; original native package retained.",
-        ]
-        custom = [x for x in old.get("claimLimits", []) if x not in standard]
-        old.update(
-            displayMode="textured-glb",
-            claimLimits=list(
-                dict.fromkeys(
-                    [
-                        "Independent editable preview; original native package retained.",
-                        *limits,
-                        *custom,
-                    ]
-                )
-            ),
-        )
         latest = {
             "game": GAME,
             "code": identifier,
@@ -319,15 +336,45 @@ def import_previews(
             "profile": PROFILE,
         }
         if (
-            previous == data
+            (
+                previous == data
+                or shared is not None
+                and origin.get("sharedModel") == shared
+            )
             and origin.get("latestSource") == latest
             and origin.get("previewConversion") == row
         ):
             continue
+        former_limits = origin.get("previewConversion", {}).get("claim_limits", [])
+        standard = [
+            *NATIVE_LIMITS,
+            *former_limits,
+            "Independent editable preview; original native package retained.",
+            "Editable preview; original native package retained.",
+        ]
+        custom = [x for x in old.get("claimLimits", []) if x not in standard]
+        old.update(
+            displayMode="textured-glb",
+            claimLimits=list(
+                dict.fromkeys(
+                    [
+                        "Editable preview; original native package retained.",
+                        *limits,
+                        *custom,
+                    ]
+                )
+            ),
+        )
         origin["latestSource"] = latest
         origin["previewConversion"] = copy.deepcopy(row)
-        payloads.append((target, data, previous))
-    if not payloads:
+        if has_override:
+            update_shared_model(origin, shared, has_override)
+        elif shared is not None:
+            origin["sharedModel"] = shared
+        if has_override and not edited or shared is None:
+            payloads.append((target, data, previous))
+        imported += 1
+    if not imported:
         return 0
     before_catalog, before_origins = (
         catalog_path.read_bytes(),
@@ -358,7 +405,7 @@ def import_previews(
                 else:
                     target.write_bytes(previous)
             raise
-    return len(payloads)
+    return imported
 
 
 if __name__ == "__main__":
@@ -368,7 +415,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--refresh-unedited",
         action="store_true",
-        help="Refresh only copies matching their recorded import hash; preserve edited models",
+        help="Refresh published sources and unedited working models; preserve edited files",
     )
     p.add_argument(
         "--publish-source",
@@ -389,5 +436,5 @@ if __name__ == "__main__":
         if a.refresh_source:
             p.error("--refresh-source requires --publish-source")
         print(
-            f"Imported {import_previews(a.source, a.destination, a.refresh_unedited)} independent MC3 dealership previews"
+            f"Imported {import_previews(a.source, a.destination, a.refresh_unedited)} MC3 dealership previews"
         )

@@ -42,7 +42,9 @@ const tiny={...primitive,positions:Float32Array.from(primitive.positions,v=>100+
 assert.equal(refineGT4Primitive(tiny).report.reason,'folded-surface','Float32-collapsed triangles retain the original part');
 for(const options of [{segments:1},{segments:9},{maxDisplacement:Infinity},{maxVertices:0}])assert.throws(()=>refineGT4Primitive(primitive,options),/Invalid GT4/);
 
-const filename=new URL('../dealership/dealership/models/GT4_ACRA0001.glb',import.meta.url),bytes=fs.readFileSync(filename),buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+const catalog=JSON.parse(fs.readFileSync(new URL('../dealership/public/dealership/cars.json',import.meta.url)));
+const car=catalog.find(c=>c.code==='GT4_ACRA0001');
+const filename=new URL('../dealership/'+car.model.source.glb,import.meta.url),bytes=fs.readFileSync(filename),buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
 const sha=createHash('sha256').update(bytes).digest('hex'),parsed=parseEditableGLB(buffer),result=enhanceGT4GLB(buffer,parsed,{sourceHash:sha});
 function rewriteJSON(buffer,mutate) {
  const {doc,bin}=readGLB(buffer);mutate(doc);
@@ -98,7 +100,7 @@ const index=enhanced.doc.materials.findIndex(m=>m.extensions?.KHR_materials_clea
 const material=createMaterial(enhanced.doc,[],index);assert(material.isMeshPhysicalMaterial);assert(material.clearcoat>0);
 applyMaterial(material,{materials:[{pbrMetallicRoughness:{}}]},[],0);assert.equal(material.clearcoat,0,'material changes clear prior finish');
 material.dispose();
-const car={game:'gran-turismo-4',model:{source:{glb:'dealership/models/GT4_ACRA0001.glb',sha256:sha}}};
+assert.equal(sha,car.model.source.sha256);
 const load=options=>loadEditableGLB(car,{correctMaterials:false,fetchImpl:async()=>buffer,textureImpl:async()=>new THREE.Texture(),...options});
 const group=await load();assert(group.userData.gt4Enhancement);assert.equal(group.userData.paintBuffer.byteLength,result.buffer.byteLength);
 assert(group.userData.paintDoc.extras.gt4Enhancement);group.userData.setColourVariant(1);disposeCar(group);
