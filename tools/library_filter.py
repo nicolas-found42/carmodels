@@ -44,7 +44,6 @@ GAMES = {
         "Gran Turismo / GT1 / GT",
         ("canonical", "day", "night", "arcade"),
     ),
-    "redline": ("Redline", ("base", "addon")),
     "midnight-club-3-remix": (
         "Midnight Club 3: DUB Edition Remix / MC3 Remix",
         ("native",),
@@ -70,9 +69,7 @@ VARIANT_NAMES = {
     "day": "day",
     "night": "night",
     "arcade": "arcade",
-    "base": "base game",
     "canonical": "canonical models",
-    "addon": "add-on",
     "native": "native packages",
     "showroom": "showroom models",
     "stock": "static stock assembly",
@@ -101,7 +98,6 @@ PHRASES = {
     ("midnight", "club", "los", "angeles"): ("game", "midnight-club-los-angeles"),
     ("mcla",): ("game", "midnight-club-los-angeles"),
     ("mc", "la"): ("game", "midnight-club-los-angeles"),
-    ("redline",): ("game", "redline"),
     **{
         words: ("variant", "day")
         for words in (("day",), ("daytime",), ("daylight",), ("day", "time"))
@@ -112,25 +108,6 @@ PHRASES = {
     },
     ("arcade",): ("variant", "arcade"),
     ("canonical",): ("variant", "canonical"),
-    **{
-        words: ("variant", "base")
-        for words in (("base", "game"), ("base",), ("original",), ("bundled",))
-    },
-    **{
-        words: ("variant", "addon")
-        for words in (
-            ("add", "on"),
-            ("add", "ons"),
-            ("addon",),
-            ("addons",),
-            ("mod",),
-            ("mods",),
-            ("plug", "in"),
-            ("plug", "ins"),
-            ("plugin",),
-            ("plugins",),
-        )
-    },
     ("native",): ("variant", "native"),
     ("showroom",): ("variant", "showroom"),
     ("stock",): ("variant", "stock"),
@@ -532,11 +509,7 @@ def questions_for(options, wording="stateful", state=None):
         else:
             variant = value["variant"]
             meaning = (
-                "base game / original bundled cars"
-                if variant == "base"
-                else "add-on / addon / mod / plug-in cars"
-                if variant == "addon"
-                else "native PS2 source vehicle packages; preview availability is a separate current catalog fact"
+                "native PS2 source vehicle packages; preview availability is a separate current catalog fact"
                 if variant == "native"
                 else "static stock-index assembly; runtime customization and original rendering are not established"
                 if variant == "stock"

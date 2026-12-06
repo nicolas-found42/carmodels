@@ -1,5 +1,8 @@
 # Redline native car recovery
 
+This historical report describes the Redline extraction from an earlier revision.
+The current checkout omits the corpus and its recovery tools.
+
 The supplied Redline DMG and add-on collection have been inspected as native
 archives. The extraction preserves base resources and car add-on carriers, records
 each native car configuration variant separately, and decodes the retained named

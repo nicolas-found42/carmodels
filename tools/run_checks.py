@@ -63,7 +63,6 @@ SHOWCASE = {
     "test_library_filter",
     "test_serve_library",
     "dealership_roundtrip",
-    "redline_roundtrip",
     "mc3_roundtrip",
     "test_run_checks",
     "test_review_payload",
@@ -212,12 +211,6 @@ GAMES = {
         "test_build_gt_counterparts",
         "gt_counterparts",
     ),
-    "redline": (
-        "test_redline_",
-        "test_extract_redline_",
-        "test_export_redline_",
-        "test_import_redline_",
-    ),
     "midnight-club-3-remix": (
         "test_mc3_",
         "test_extract_mc3_",
@@ -290,8 +283,6 @@ PARALLEL_SAFE = {
     "test_import_gt_dealership",
     "test_library_filter",
     "test_serve_library",
-    "test_redline_archive",
-    "test_extract_redline_cars",
     "test_mc3_archive",
     "test_extract_mc3_cars",
     "test_import_mc3_catalogs",
@@ -304,11 +295,6 @@ PARALLEL_SAFE = {
     "test_mc3_preview",
     "test_import_mc3_previews",
     "test_mc3_preview_experiments",
-    "test_redline_mesh",
-    "test_redline_texture",
-    "test_redline_model",
-    "test_export_redline_models",
-    "test_import_redline_dealership",
     "test_gt4_volume",
     "test_extract_gt4_cars",
     "test_gt4_model",
@@ -583,8 +569,6 @@ def registry():
         "test_import_gt_dealership",
         "test_library_filter",
         "test_serve_library",
-        "test_redline_archive",
-        "test_extract_redline_cars",
         "test_mc3_archive",
         "test_extract_mc3_cars",
         "test_import_mc3_catalogs",
@@ -652,11 +636,6 @@ def registry():
         "test_mc3_preview",
         "test_import_mc3_previews",
         "test_mc3_preview_experiments",
-        "test_redline_mesh",
-        "test_redline_texture",
-        "test_redline_model",
-        "test_export_redline_models",
-        "test_import_redline_dealership",
         "test_gt4_volume",
         "test_extract_gt4_cars",
         "test_gt4_model",
@@ -937,25 +916,6 @@ def registry():
                 "tools/test_dealership_roundtrip.py",
             ],
             "requires": blender or "blender",
-        }
-    )
-    checks.append(
-        {
-            "name": "redline_roundtrip",
-            "command": [
-                blender or "blender",
-                "--background",
-                "--python-exit-code",
-                "1",
-                "--python",
-                "tools/test_redline_roundtrip.py",
-            ],
-            "requires": blender or "blender",
-            "availability": [
-                "python3",
-                "-c",
-                "from pathlib import Path; import sys; sys.exit(0 if Path('dealership/public/redline/index.json').is_file() else 1)",
-            ],
         }
     )
     checks.append(

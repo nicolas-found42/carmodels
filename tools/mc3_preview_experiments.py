@@ -60,11 +60,11 @@ def fixtures(source, dealership):
             "actual",
         ),
         (
-            "redline-addon",
-            "Redline add-on cars",
+            "gt4-showroom",
+            "Gran Turismo 4 showroom cars",
             source,
             "source",
-            ["redline:addon"],
+            ["gran-turismo-4:showroom"],
             "actual",
         ),
         ("all-games", "all games", source, "source", ["all"], "actual"),
@@ -136,7 +136,7 @@ def fixtures(source, dealership):
         ),
         (
             "mixed-games",
-            "both MC3 and Redline",
+            "both MC3 and Gran Turismo 4",
             ready,
             "dealership",
             ["no_match"],

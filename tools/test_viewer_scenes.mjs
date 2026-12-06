@@ -107,7 +107,7 @@ assert.match(status.textContent,/glass\/Header-colour parts \(1 here\)/);
 // A Ford Racing 2 car without the record, and a view other than the default one, say so.
 // The label names the view the user is in: the default view, the shadow's own record, or any other one.
 assert.match(shadowNote(null,'scene6','ford-racing-2'),/no under-car shadow record in this car/);
-assert.equal(shadowNote(null,'scene6','redline'),'');
+assert.equal(shadowNote(null,'scene6','gran-turismo-4'),'');
 const outside={material:'UNDER_SHADOW',record:41,triangles:8,referencedByDefaultScene:false,view:'scene6'};
 assert.match(shadowNote(outside,'scene6','ford-racing-2'),/the source default scene does not reference it \(it sits in the record-layout scene\), so this view rebuilds that original record/);
 assert.match(shadowNote(outside,'41','ford-racing-2'),/this view is the record itself, so the quad is drawn here/);

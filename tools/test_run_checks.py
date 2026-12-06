@@ -190,7 +190,6 @@ class CheckRunnerTests(unittest.TestCase):
             "test_verify_mcla_resources",
             "test_verify_mcla_decoding",
             "dealership_roundtrip",
-            "redline_roundtrip",
             "mc3_roundtrip",
         }
         self.assertTrue(
@@ -367,13 +366,16 @@ class CheckRunnerTests(unittest.TestCase):
         self.assertNotIn("mcla_resources", full)
         with self.assertRaisesRegex(ValueError, "Unknown game"):
             select(checks, [], game=["typo"])
-        combined = {
-            c["name"] for c in select(checks, [], game=["gran-turismo-4", "redline"])
+        mcla = {
+            c["name"] for c in select(checks, [], game=["midnight-club-los-angeles"])
         }
-        self.assertEqual(
-            combined,
-            selected | {c["name"] for c in select(checks, [], game=["redline"])},
-        )
+        combined = {
+            c["name"]
+            for c in select(
+                checks, [], game=["gran-turismo-4", "midnight-club-los-angeles"]
+            )
+        }
+        self.assertEqual(combined, selected | mcla)
 
     def test_every_game_check_has_an_owner_and_can_run_explicitly(self):
         checks = registry()
@@ -433,7 +435,7 @@ class CheckRunnerTests(unittest.TestCase):
             )
             for flags in [
                 ["--only", "mcla_resources", "--games"],
-                ["--games", "--game", "redline"],
+                ["--games", "--game", "gran-turismo-4"],
             ]:
                 with (
                     patch.object(sys, "argv", ["run_checks", *flags]),

@@ -15,7 +15,7 @@ assert.equal(dealershipDownload(native).href,'./dealership/assets/MC3_VP_TEST_04
 await assert.rejects(loadCar(native),/preview unavailable/);
 for(const change of [c=>c.model.source.package='../wrong.dat',c=>c.model.source.sha256='bad',
   c=>c.model.source.bytes=0,c=>c.model.source.nativeMembers=0,c=>c.model.previewStatus='ready',
-  c=>c.game='redline',c=>c.sourceCode='vp_other',c=>c.displayMode='textured-glb']) {
+  c=>c.game='gran-turismo-4',c=>c.sourceCode='vp_other',c=>c.displayMode='textured-glb']) {
   const c=structuredClone(native);change(c);assert.throws(()=>validateCars([c]),/native/);
 }
 
@@ -148,7 +148,7 @@ console.log('PASS native catalog UI: native package downloads and preview state;
   const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
   const game=get('#game'),variant=get('#source-variant'),car=get('#car'),search=get('#search');
   game.value='gran-turismo';variant.value='canonical';
-  variant.options=['','canonical','showroom','native','stock','base','addon'].map(value=>({value,textContent:value}));
+  variant.options=['','canonical','showroom','native','stock'].map(value=>({value,textContent:value}));
   let loads=0,aborts=0,disposals=0;
   const filterStart=sourcePage.indexOf('function updateFilterAvailability()');
   const filterEnd=sourcePage.indexOf("document.querySelector('#interpret').addEventListener",filterStart);
@@ -157,10 +157,10 @@ console.log('PASS native catalog UI: native package downloads and preview state;
     catalog,{querySelector:get,createElement:element},game,variant,car,get('#record'),search,get('#filter-status'),{},
     ()=>disposals++,()=>{},()=>loads++,()=>aborts++,createCarSearch);
   filter();assert.equal(variant.value,'canonical');assert.equal(car.options.length,342);
-  game.value='redline';filter();assert.equal(variant.value,'');assert(car.options.length>0);
+  game.value='gran-turismo-4';filter();assert.equal(variant.value,'');assert(car.options.length>0);
   assert.match(get('#filter-status').textContent,/Cleared unavailable variant: canonical/);
   assert(variant.options.find(o=>o.value==='canonical').disabled);
-  variant.value='base';game.value='all';filter();assert.equal(variant.value,'base','available restriction survives');
+  variant.value='showroom';game.value='all';filter();assert.equal(variant.value,'showroom','available restriction survives');
   get('#native-download').href='old.zip';get('#native-download-wrap').hidden=false;get('#error').textContent='Old failure';
   get('#record').options=[{value:'old'}];get('#variant').options=[{value:'old'}];
   search.value='no-such-car-xyz';filter();assert.equal(car.options.length,0);assert(car.disabled);

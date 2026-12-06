@@ -31,7 +31,7 @@ def fixture(root):
     (source / "index.json").write_text(json.dumps({"cars": rows}))
     (dest / "models").mkdir(parents=True)
     (dest / "catalog.json").write_text(
-        json.dumps([{"code": "EXISTING_CAR", "game": "redline"}])
+        json.dumps([{"code": "EXISTING_CAR", "game": "gran-turismo"}])
     )
     (dest / "origins.json").write_text(json.dumps({"schema": 1, "cars": []}))
     return source, dest, rows
@@ -158,7 +158,13 @@ class DealershipImportTests(unittest.TestCase):
             source, dest, _ = fixture(Path(temp).resolve())
             (dest / "catalog.json").write_text(
                 json.dumps(
-                    [{"code": "GT4_ACRA0001", "game": "redline", "sourceCode": "x"}]
+                    [
+                        {
+                            "code": "GT4_ACRA0001",
+                            "game": "gran-turismo",
+                            "sourceCode": "x",
+                        }
+                    ]
                 )
             )
             (dest / "models/GT4_ACRA0001.glb").write_bytes(b"x")

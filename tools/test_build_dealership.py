@@ -174,12 +174,13 @@ class DealershipBuildTests(unittest.TestCase):
                         ROOT
                         / f"dealership/public/{entry['game']}/previews/{entry['sourceCode']}.glb"
                     )
-                else:
-                    source = ROOT / (
-                        f"dealership/public/{entry['game']}/{entry['sourceCode']}.glb"
-                        if entry.get("game") in ("gran-turismo", "redline")
-                        else f"dealership/public/ford-racing-2/{code}.glb"
+                elif entry.get("game") == "gran-turismo":
+                    source = (
+                        ROOT
+                        / f"dealership/public/gran-turismo/{entry['sourceCode']}.glb"
                     )
+                else:
+                    source = ROOT / f"dealership/public/ford-racing-2/{code}.glb"
             self.assertFalse(copy.is_symlink())
             self.assertEqual(copy.stat().st_nlink, 1)
             self.assertFalse(os.path.samefile(copy, source))
@@ -278,7 +279,6 @@ class DealershipBuildTests(unittest.TestCase):
                 ROOT / "games",
                 ROOT / "games/ford-racing-2/unwanted.json",
                 ROOT / "games/gran-turismo/unwanted.json",
-                ROOT / "games/redline/unwanted.json",
                 ROOT / "games/gran-turismo-4/unwanted.json",
                 ROOT / "games/midnight-club-los-angeles/unwanted.json",
                 ROOT / "games/midnight-club-3-remix/unwanted.json",

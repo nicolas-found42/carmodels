@@ -1,5 +1,8 @@
 # Redline conversion and library import
 
+This historical report describes the former Redline catalogs and conversion tools.
+Its commands refer to the revision that carried the Redline corpus.
+
 The 2026-10-09 import processed all 129 extracted car configurations. It published
 128 static GLBs (19 base-game configurations and 109 add-ons), plus 128 separate,
 editable dealership copies. Both catalogs now contain 891 entries. The native

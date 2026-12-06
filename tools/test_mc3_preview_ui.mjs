@@ -134,7 +134,7 @@ assert(alphaTested>94 && transparent>94,'alpha-tested and blended materials must
 const page=fs.readFileSync(new URL('../dealership/dealership.html',import.meta.url),'utf8');
 const start=page.indexOf('function setView(view) {'),end=page.indexOf("document.querySelectorAll('[data-view]')",start);
 assert(start>0 && end>start);
-for(const [game,axis,frontSign] of [['midnight-club-3-remix','z',-1],['redline','z',1],['ford-racing-2','x',1]]) {
+for(const [game,axis,frontSign] of [['midnight-club-3-remix','z',-1],['ford-racing-2','x',1]]) {
   const camera=new THREE.PerspectiveCamera(45,1);
   const controls={target:new THREE.Vector3(),update(){}};
   const model=new THREE.Mesh(new THREE.BoxGeometry(2,1,4),new THREE.MeshBasicMaterial());

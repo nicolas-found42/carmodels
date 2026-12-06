@@ -31,7 +31,7 @@ check the result. Two corpora:
 A check whose runtime is missing is a `fail` when `CI` is set and a `skip` otherwise
 (`tools/run_checks.py`, `_run_check`). If your shell exports `CI=true` — some agent harnesses and
 local CI shims do — a local run reports missing Node or Blender as **failures**, not skips. Read
-`results.json` before treating those three roundtrip rows as a regression, and prefer
+`results.json` before treating the roundtrip rows as a regression, and prefer
 `env -u CI tools/check.sh …` for a local run. The check is absent-runtime, not a defect in the
 changed code.
 

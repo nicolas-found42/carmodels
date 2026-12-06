@@ -6,6 +6,7 @@ import * as THREE from '../dealership/vendor/three.module.js';
 import {makeCar, disposeCar, decodeModel, validateCars, fetchCars, gameId, matchesVariant, dealershipDownload, createCarSearch, resolveCarAlias, sourceCarId, rememberCar} from '../dealership/dealership.mjs';
 
 const cars = JSON.parse(fs.readFileSync(new URL('../dealership/public/dealership/cars.json', import.meta.url)));
+const sourceCatalog=JSON.parse(fs.readFileSync(new URL('../dealership/public/models.json',import.meta.url),'utf8')).cars;
 const dealershipPage = fs.readFileSync(new URL('../dealership/dealership.html',import.meta.url),'utf8');
 const sourcePage = fs.readFileSync(new URL('../dealership/recovered.html',import.meta.url),'utf8');
 assert.match(dealershipPage,/fetchCars\('\.\/public\/dealership\/cars.json'\)/);
@@ -13,6 +14,8 @@ assert(!dealershipPage.includes('silhouette')&&!dealershipPage.includes('Silhoue
 assert.equal(dealershipDownload(cars[0]).href,`./dealership/models/${cars[0].code}.glb`,'dealership downloads its own copies');
 assert.match(sourcePage,/public\/models.json/,'source showcase retains its own corpus');
 assert.match(sourcePage,/<h1>Source model library<\/h1>/);
+assert(!cars.some(c=>c.game==='redline'),'dealership catalog must exclude Redline cars');
+assert(!sourceCatalog.some(c=>c.game==='redline'),'source catalog must exclude Redline cars');
 assert.equal(validateCars(cars).length, cars.length);
 const fordCars=cars.filter(c=>(c.game??'ford-racing-2')==='ford-racing-2');
 assert.equal(fordCars.length,35);
@@ -80,15 +83,8 @@ for(const c of gtCars){
   assert.equal(c.speed,null);assert.equal(gameId(c),'gran-turismo');
 }
 assert.equal(gameId(compactCars[0]),'ford-racing-2');
-const redlineCars=cars.filter(c=>c.game==='redline');
-for(const c of redlineCars){assert.equal(c.model.schema,2);assert.equal(c.bhp,null);assert.equal(c.speed,null);assert.equal(gameId(c),'redline');}
-const redlineFixture={...gtCars[0],game:'redline',gameLabel:'Redline',sourceVariant:'base'};
-assert.equal(validateCars([redlineFixture]).length,1);
-assert(matchesVariant(redlineFixture,'base'));
-assert(!matchesVariant(redlineFixture,'addon'));
-assert.match(dealershipPage,/<option value="base">Base game<\/option>/);
-assert.match(dealershipPage,/<option value="addon">Add-on<\/option>/);
-assert.match(sourcePage,/'redline':'Redline'/);
+assert.doesNotMatch(dealershipPage,/<option value="(?:base|addon)">/);
+assert.doesNotMatch(sourcePage,/'redline':'Redline'/);
 assert(matchesVariant({sourceVariant:'night'},'night'));
 assert(!matchesVariant({sourceVariant:'day'},'night'));
 assert(matchesVariant({sourceCollection:'arcade'},'arcade'));
@@ -97,7 +93,7 @@ for (const query of ['mustang 1968', '1968 mustang', '  MUSTANG   1968  ', 'must
   assert.deepEqual(cars.filter(createCarSearch(query)).map(c=>c.code), ['MUSTANG_68','MUSTANG_68B'], query);
 }
 for (const query of ['mustang 1967', 'not-a-real-car-xyz', '1968 lightning'])assert.equal(cars.filter(createCarSearch(query)).length,0,query);
-assert.equal(cars.filter(c=>c.game!=='midnight-club-los-angeles').filter(createCarSearch('mustang')).length,15);
+assert.equal(cars.filter(c=>c.game!=='midnight-club-los-angeles').filter(createCarSearch('mustang')).length,10);
 assert(cars.filter(createCarSearch('mustang')).some(c=>c.game==='midnight-club-los-angeles'),'newMCLA names participate in search');
 assert.equal(cars.filter(createCarSearch('')).length,cars.length);
 assert.equal(cars.filter(createCarSearch('f 150')).length,3);
@@ -110,7 +106,7 @@ const availabilityStart=dealershipPage.indexOf('function updateFilterAvailabilit
 const availabilityBody=dealershipPage.slice(availabilityStart,dealershipPage.indexOf('function applyFilters()',availabilityStart));
 const availabilityControls={
   'game-filter':{value:'gran-turismo-4'},
-  'variant-filter':{value:'night',options:['','canonical','day','night','arcade','base','addon','native','showroom','stock'].map(value=>({value,textContent:value||'All variants'}))},
+  'variant-filter':{value:'night',options:['','canonical','day','night','arcade','native','showroom','stock'].map(value=>({value,textContent:value||'All variants'}))},
   'filter-status':{textContent:''},
 };
 const chips=[['SIMULATION',c=>c.group==='SIMULATION'],['COUPE',c=>c.bodyStyle==='coupe']].map(([textContent,pred])=>({
@@ -127,8 +123,8 @@ availabilityControls['game-filter'].value='all';availabilityControls['variant-fi
 assert.equal(availabilityControls['variant-filter'].value,'canonical','available cross-game restriction must stay');
 availabilityControls['game-filter'].value='gran-turismo';reconcile();
 assert.equal(availabilityControls['variant-filter'].value,'canonical','valid game-specific restriction must stay');
-availabilityControls['game-filter'].value='redline';reconcile();
-assert.deepEqual(availabilityControls['variant-filter'].options.filter(o=>!o.disabled).map(o=>o.value),['','base','addon']);
+availabilityControls['game-filter'].value='midnight-club-3-remix';reconcile();
+assert.deepEqual(availabilityControls['variant-filter'].options.filter(o=>!o.disabled).map(o=>o.value),['','native']);
 
 // Run the page's actual semantic handlers with a delayed transport response.
 // Manual controls must invalidate that pending response before it can apply.
@@ -306,7 +302,6 @@ try {
 console.log(`PASS test_dealership: ${cars.length} searchable IDs, name/year order and punctuation, precision controls, dependent variant/chip recovery, semantic cancellation/stale responses/35-second timeout/invalid pairs, compact body tint/reset with wheel/detail preservation, 35 dealership meshes, floor contact, <=3 meshes, unique disposal, rating-independent geometry, sRGB, malformed model/corpus controls and real HTTP body timeout`);
 
 // Both viewers share source identities even when editable codes are namespaced.
-const sourceCatalog=JSON.parse(fs.readFileSync(new URL('../dealership/public/models.json',import.meta.url),'utf8')).cars;
 for(const car of cars){
   const source=sourceCatalog.find(entry=>entry.id===sourceCarId(car));
   assert(source,car.code);
@@ -357,12 +352,17 @@ console.log('PASS selected identity replaces current URL and survives startup re
   const end=dealershipPage.indexOf('    applyFilters();',start);
   const bootSelection=new Function('CARS','$','location','resolveCarAlias','gameId','updateFilterAvailability','select',
     `return (async()=>{${dealershipPage.slice(start,end)}})();`);
-  for(const game of ['redline','gran-turismo','midnight-club-3-remix','all']){
-    const filter={value:'all',options:['all','redline','gran-turismo','midnight-club-3-remix'].map(value=>({value}))};
+  for(const [query,game] of [
+    ['?game=gran-turismo-4','gran-turismo-4'],['?game=gran-turismo','gran-turismo'],
+    ['?game=midnight-club-3-remix','midnight-club-3-remix'],['?game=all','all'],
+    ['?game=redline&car=redline%2Fretired','all'],
+  ]){
+    const filter={value:'all',options:['all','gran-turismo-4','gran-turismo','midnight-club-3-remix'].map(value=>({value}))};
     let selected;
-    await bootSelection(cars,()=>filter,{search:'?game='+game},resolveCarAlias,gameId,()=>{},async car=>{selected=car;});
+    await bootSelection(cars,()=>filter,{search:query},resolveCarAlias,gameId,()=>{},async car=>{selected=car;});
     assert.equal(filter.value,game);assert(selected);
-    assert(game==='all'||gameId(selected)===game,'game-only startup must select within requested game');
+    if(game==='all')assert.equal(selected.code,'GRAN_TORINO');
+    else assert.equal(gameId(selected),game,'game-only startup must select within requested game');
   }
 }
 console.log('PASS startup game restrictions, coalesced history, valid variants and history quota recovery');
