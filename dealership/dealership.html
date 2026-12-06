@@ -89,7 +89,7 @@
   #hud .name { font-size: 26px; font-weight: 300; text-transform: uppercase; letter-spacing: .04em; line-height: 1.15; }
   #hud .tag { font-size: 12px; color: var(--muted); margin-top: 2px; }
   #hud .recon {
-    display: inline-block; margin-top: 8px; font-size: 11px; letter-spacing: .08em;
+    display: inline-block; margin-top: 8px; font-size: 14px; letter-spacing: .08em;
     color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 2px 7px;
     text-transform: uppercase;
   }
@@ -102,7 +102,7 @@
     background: rgba(29,32,38,.92); border: 1px solid var(--line); border-radius: 4px;
     padding: 14px; backdrop-filter: blur(4px);
   }
-  #panel h3 { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  #panel h2 { font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
   .stat { margin-bottom: 9px; }
   .stat .lbl { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
   .stat .lbl b { font-weight: 700; }
@@ -217,7 +217,7 @@
   </nav>
   <main id="main">
     <div id="hud">
-        <div class="name" id="hud-name">—</div>
+        <div class="name" id="hud-name"></div>
         <div class="tag" id="hud-tag"></div>
         <div class="recon" title="Dealership assets are independent copies. Model editing requires a converted GLB; native packages can be downloaded.">Dealership edition · independent asset copies</div>
       </div>
@@ -237,21 +237,21 @@
         <a id="download-model" download>Download dealership model (.glb)</a>
       </div>
       <div id="panel">
-        <h3>Performance (in-game)</h3>
+        <h2>Performance (in-game)</h2>
         <div class="stat"><div class="lbl"><b>Agility</b><span id="v-ag"></span></div><div class="bar"><i id="b-ag"></i></div></div>
         <div class="stat"><div class="lbl"><b>Acceleration</b><span id="v-ac"></span></div><div class="bar"><i id="b-ac"></i></div></div>
         <div class="stat"><div class="lbl"><b>Speed</b><span id="v-sp"></span></div><div class="bar"><i id="b-sp"></i></div></div>
         <div class="stat"><div class="lbl"><b>Weight</b><span id="v-we"></span></div><div class="bar"><i id="b-we"></i></div></div>
         <div style="height:8px"></div>
-        <div class="kv"><span>Power</span><b id="k-bhp">—</b></div>
-        <div class="kv"><span>Weight</span><b id="k-kg">—</b></div>
-        <div class="kv"><span>Top speed</span><b id="k-ts">—</b></div>
-        <div class="kv"><span>Liveries</span><b id="k-liv">—</b></div>
-        <div class="kv"><span>Native colour sets</span><b id="k-colours">—</b></div>
-        <div class="kv"><span>Sound bank</span><b id="k-snd" style="font-size:12px">—</b></div>
+        <div class="kv"><span>Power</span><b id="k-bhp"></b></div>
+        <div class="kv"><span>Weight</span><b id="k-kg"></b></div>
+        <div class="kv"><span>Top speed</span><b id="k-ts"></b></div>
+        <div class="kv"><span>Liveries</span><b id="k-liv"></b></div>
+        <div class="kv"><span>Native colour sets</span><b id="k-colours"></b></div>
+        <div class="kv"><span>Sound bank</span><b id="k-snd" style="font-size:12px"></b></div>
         <div id="native-specs" hidden></div>
         <div id="paint-evidence">
-          <div class="paint-head"><div id="paint-swatch"></div><div>Icon paint sample</div><span id="paint-rgb" style="margin-left:auto">—</span></div>
+          <div class="paint-head"><div id="paint-swatch"></div><div>Icon paint sample</div><span id="paint-rgb" style="margin-left:auto"></span></div>
           <div id="paint-caveat">Approximate icon colour. The sample comes from decoded menu-icon pixels; it does not identify the car’s real paint.</div>
           <div id="livery-codes"></div>
         </div>
@@ -667,11 +667,11 @@ async function select(c) {
   $('b-sp').style.width = ((c.speed??0) * 100) + '%';
   $('b-we').parentElement.hidden=c.weight==null;
   $('b-we').style.width = ((c.weight??0) * 100) + '%';
-  $('k-bhp').textContent = c.bhp ? Math.round(c.bhp) + (c.game==='gran-turismo'?' HP (game)':' bhp') : '—';
-  $('k-kg').textContent = c.kg ? fmt(c.kg) + ' kg' : '—';
-  $('k-ts').textContent = c.topSpeed ? Math.round(c.topSpeed) + ' mph' : '—';
-  $('k-liv').textContent = c.model.schema!==4?'Not decoded':c.liveries ? c.liveries.length : '—';
-  $('k-snd').textContent = (c.sound || '').split(';')[0].replace(' (in _shared/sounds/)', '');
+  $('k-bhp').textContent = c.bhp ? Math.round(c.bhp) + (c.game==='gran-turismo'?' HP (game)':' bhp') : 'Not available';
+  $('k-kg').textContent = c.kg ? fmt(c.kg) + ' kg' : 'Not available';
+  $('k-ts').textContent = c.topSpeed ? Math.round(c.topSpeed) + ' mph' : 'Not available';
+  $('k-liv').textContent = c.model.schema!==4?'Not decoded':c.liveries ? c.liveries.length : 'Not available';
+  $('k-snd').textContent = c.sound?.split(';')[0].replace(' (in _shared/sounds/)', '') || 'Not available';
   showNativeSpecifications(c);showColourVariants();
   const sample = c.paint ? c.paint.rgb : [90, 90, 90];
   $('paint-swatch').style.background = `rgb(${sample[0]},${sample[1]},${sample[2]})`;
