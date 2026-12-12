@@ -16,12 +16,15 @@ check the result. Two corpora:
 - **Repo-owned parsers.** The recovery parsers are in `tools/`. Their corpus regression runs on the
   committed reference models. Full archive and VU checks need private static inputs; provision them
   with `tools/provision_static_inputs.py` (see [the input guide](docs/static-inputs.md)).
-- **Python 3.12 or newer** as `python3`, with no third-party packages. CI runs 3.12; `tools/check.sh`
+- **Python 3.12 or newer** as `python3` for the default showcase checks. CI runs 3.12; `tools/check.sh`
   refuses an older interpreter (macOS's `/usr/bin/python3` is 3.9 — put a newer one first on `PATH`).
   `tools/check.sh` also runs `ruff` when it is installed (`pip install ruff`; CI installs it). Tools
   that read zstd-compressed captures (`trace_car_packets.py`, `gsdump.py`,
   `independent_packet_color_check.py`) need the `zstd` command; `probe_mark_exhaustive.py` and
   `independent_packet_color_check.py` also need numpy, and `probe_mark_exhaustive.py` Python 3.14.
+- **Forza Motorsport 4** game checks also use NumPy, Pillow and `cabextract`.
+  See [the tested versions and setup](research/forza-4.md) before running
+  `tools/check.sh --game forza-4`, `--games` or `--full`.
 - **Node.js 22** — explicitly provisioned in CI for the viewer regressions. Missing Node is a CI failure;
   local runs record a skip when it is unavailable.
 - **Blender 4.5.14** — for the dealership import/edit/export regression and `tools/validate_blender_import.py`. The pinned vendor dmg sits in

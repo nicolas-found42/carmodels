@@ -71,6 +71,31 @@ class Fake:
 
 
 class Tests(unittest.TestCase):
+    def test_forza_previews_and_game_aliases_route_locally(self):
+        cars = [
+            {
+                "game": "forza-4",
+                "source_variant": "stock",
+                "asset_kind": "glb",
+                "file": "forza-4/previews/TES_Model_11.glb",
+            }
+        ]
+        client = Fake()
+        for query in (
+            "Forza Motorsport 4 stock previews",
+            "Forza 4 stock",
+            "FM4 stock",
+        ):
+            with self.subTest(query=query):
+                result = interpret(query, cars, client)
+                self.assertEqual(result["status"], "ok")
+                self.assertEqual(
+                    result["filters"], {"game": "forza-4", "variant": "stock"}
+                )
+        self.assertEqual(client.calls, 0)
+        self.assertEqual(interpret("FM4 Autovista", cars, client)["status"], "review")
+        self.assertEqual(client.calls, 0)
+
     def test_current_gt_catalog_has_only_canonical_filters(self):
         cars = [{"game": "gran-turismo", "source_variant": "canonical"}]
         options = options_for(cars)
@@ -553,9 +578,9 @@ class Tests(unittest.TestCase):
             self.assertEqual(client.calls, 0)
         self.assertIn(
             "not in this catalog",
-            interpret(
-                "GT4", [{"game": "gran-turismo", "source_variant": "day"}], None
-            )["message"],
+            interpret("GT4", [{"game": "gran-turismo", "source_variant": "day"}], None)[
+                "message"
+            ],
         )
 
     def test_requests_for_the_other_catalog_are_withheld_in_code(self):

@@ -40,6 +40,10 @@ RUBRIC = [
 ]
 GAMES = {
     "ford-racing-2": ("Ford Racing 2 / FR2", (None,)),
+    "forza-4": (
+        "Forza Motorsport 4 / Forza 4 / FM4",
+        ("stock", "autovista", "traffic"),
+    ),
     "gran-turismo": (
         "Gran Turismo / GT1 / GT",
         ("canonical", "day", "night", "arcade"),
@@ -73,12 +77,17 @@ VARIANT_NAMES = {
     "native": "native packages",
     "showroom": "showroom models",
     "stock": "static stock assembly",
+    "autovista": "Autovista",
+    "traffic": "traffic vehicles",
 }
 # Phrase routing: a query is decided in code only when every word is one of these.
 PHRASES = {
     ("ford", "racing", "2"): ("game", "ford-racing-2"),
     ("ford", "racing", "ii"): ("game", "ford-racing-2"),
     ("fr2",): ("game", "ford-racing-2"),
+    ("forza", "motorsport", "4"): ("game", "forza-4"),
+    ("forza", "4"): ("game", "forza-4"),
+    ("fm4",): ("game", "forza-4"),
     ("gran", "turismo", "1"): ("game", "gran-turismo"),
     ("gran", "turismo"): ("game", "gran-turismo"),
     ("gt1",): ("game", "gran-turismo"),
@@ -111,6 +120,8 @@ PHRASES = {
     ("native",): ("variant", "native"),
     ("showroom",): ("variant", "showroom"),
     ("stock",): ("variant", "stock"),
+    ("autovista",): ("variant", "autovista"),
+    ("traffic",): ("variant", "traffic"),
     ("source", "variant"): ("word", None),
     ("source", "variants"): ("word", None),
     **{words: ("all", None) for words in (("all",), ("every",), ("everything",))},
@@ -380,13 +391,14 @@ def model_query(query):
     """Expand only known, unambiguous game abbreviations; retain every other word."""
     aliases = {
         "fr2": "Ford Racing 2",
+        "fm4": "Forza Motorsport 4",
         "gt1": "Gran Turismo 1",
         "gt4": "Gran Turismo 4",
         "mc3": "Midnight Club 3 Remix",
         "mcla": "Midnight Club Los Angeles",
     }
     return re.sub(
-        r"\b(fr2|gt1|gt4|mc3|mcla)\b",
+        r"\b(fr2|fm4|gt1|gt4|mc3|mcla)\b",
         lambda match: aliases[match[0].lower()],
         query,
         flags=re.I,

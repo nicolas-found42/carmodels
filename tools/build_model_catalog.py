@@ -7,6 +7,11 @@ from pathlib import Path
 
 from bake_models import read_glb
 
+from import_forza import (
+    GAME as FM4_GAME,
+    source_path as forza_path,
+    validate_preview as forza_preview,
+)
 from import_gt4_catalog import GAME as GT4_GAME, source_package as gt4_package
 from import_mc3_catalogs import GAME as MC3_GAME, source_package as mc3_package
 from import_mc3_previews import source_preview as mc3_preview
@@ -28,12 +33,22 @@ def model_catalog(public=PUBLIC):
     for index_path in sorted(public.glob("*/index.json")):
         game = index_path.parent.name
         index = json.loads(index_path.read_text())
+        if game == FM4_GAME and index.get("schema") != 1:
+            raise ValueError("Forza source index must use schema 1")
+        forza_codes = set()
         for entry in index["cars"]:
             identifier = game + "/" + entry["code"]
             if identifier in ids:
                 raise ValueError("Duplicate dealership model: " + identifier)
             ids.add(identifier)
-            model = index_path.parent / entry["file"]
+            if game == FM4_GAME:
+                model = forza_path(entry, index_path.parent)
+                folded = entry["code"].upper()
+                if folded in forza_codes:
+                    raise ValueError("Duplicate Forza dealership code: " + folded)
+                forza_codes.add(folded)
+            else:
+                model = index_path.parent / entry["file"]
             if not model.resolve().is_relative_to(index_path.parent.resolve()):
                 raise ValueError("Model outside game folder: " + identifier)
             if entry.get("asset_kind") == "native-package" or (
@@ -46,7 +61,9 @@ def model_catalog(public=PUBLIC):
                 raise ValueError("Unsupported source asset kind: " + identifier)
             else:
                 data = model.read_bytes()
-                if (
+                if game == FM4_GAME:
+                    forza_preview(entry, data)
+                elif (
                     hashlib.sha256(data).hexdigest() != entry["sha256"]
                     or len(data) != entry["bytes"]
                 ):
@@ -58,6 +75,8 @@ def model_catalog(public=PUBLIC):
             metadata = {
                 key: entry[key] for key in ["code", "sha256", "bytes", "records"]
             }
+            if game == FM4_GAME and "year" in entry:
+                metadata["year"] = entry["year"]
             if entry.get("native_metadata") is not None:
                 if game != "gran-turismo":
                     raise ValueError("Unsupported native metadata game: " + identifier)
