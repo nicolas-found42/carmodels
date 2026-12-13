@@ -4,7 +4,7 @@ import struct
 import zlib
 
 
-def decode_png(data):
+def _filtered_rows(data):
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("Model texture is not PNG; export textures as PNG")
     offset, header, compressed, ended = 8, None, bytearray(), False
@@ -14,8 +14,11 @@ def decode_png(data):
         end = offset + 12 + size
         if end > len(data):
             raise ValueError("Truncated model PNG chunk")
-        payload = data[offset + 8 : end - 4]
-        if zlib.crc32(kind + payload) != struct.unpack_from(">I", data, end - 4)[0]:
+        payload = memoryview(data)[offset + 8 : end - 4]
+        if (
+            zlib.crc32(payload, zlib.crc32(kind))
+            != struct.unpack_from(">I", data, end - 4)[0]
+        ):
             raise ValueError("Model PNG CRC mismatch")
         if kind == b"IHDR":
             if header is not None or offset != 8 or size != 13:
@@ -28,7 +31,7 @@ def decode_png(data):
                 raise ValueError("Invalid model PNG ending")
             ended = True
             break
-        elif kind[:1].isupper():
+        elif bytes(kind[:1]).isupper():
             raise ValueError("Unsupported model PNG critical chunk")
         offset = end
     if header is None or not ended:
@@ -47,7 +50,7 @@ def decode_png(data):
     stride = width * channels
     expected = height * (stride + 1)
     decoder = zlib.decompressobj()
-    raw = decoder.decompress(bytes(compressed), expected + 1)
+    raw = decoder.decompress(compressed, expected + 1)
     if (
         len(raw) != expected
         or not decoder.eof
@@ -55,12 +58,23 @@ def decode_png(data):
         or decoder.unconsumed_tail
     ):
         raise ValueError("Model PNG decompressed size differs")
+    if any(mode > 4 for mode in raw[:: stride + 1]):
+        raise ValueError("Invalid model PNG filter")
+    return width, height, channels, raw
+
+
+def validate_png(data):
+    """Check the compressed scanlines without reconstructing unused pixels."""
+    _filtered_rows(data)
+
+
+def decode_png(data):
+    width, height, channels, raw = _filtered_rows(data)
+    stride = width * channels
     pixels, previous = bytearray(), bytearray(stride)
     for y in range(height):
         start = y * (stride + 1)
         mode, row = raw[start], bytearray(raw[start + 1 : start + 1 + stride])
-        if mode > 4:
-            raise ValueError("Invalid model PNG filter")
         for x in range(stride) if mode else ():
             left = row[x - channels] if x >= channels else 0
             up = previous[x]

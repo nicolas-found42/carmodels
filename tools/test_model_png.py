@@ -4,7 +4,7 @@ import struct
 import unittest
 import zlib
 
-from model_png import decode_png
+from model_png import decode_png, validate_png
 
 
 def png(rows, color=6):
@@ -56,8 +56,10 @@ class ModelPngTests(unittest.TestCase):
             (png([b"\5" + bytes(8)]), "filter"),
             (png([b"\0" + bytes(9)]), "size"),
         ]:
-            with self.assertRaisesRegex(ValueError, reason):
-                decode_png(data)
+            for operation in (decode_png, validate_png):
+                with self.subTest(operation=operation.__name__, reason=reason):
+                    with self.assertRaisesRegex(ValueError, reason):
+                        operation(memoryview(data))
 
 
 if __name__ == "__main__":

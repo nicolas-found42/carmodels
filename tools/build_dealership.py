@@ -10,6 +10,7 @@ import traceback
 
 from bake_models import ROOT, bake_car
 from dealership_models import prepare_edit, resolve_model, shared_models, valid_code
+from import_forza import GAME as FM4_GAME, bake_pinned_preview
 from import_mc3_catalogs import native_model
 
 DEALERSHIP = ROOT / "dealership/dealership"
@@ -23,7 +24,18 @@ def _bake(job):
     code, dealership, shared, textured = job
     try:
         path, relative, digest = resolve_model(dealership, code, shared)
-        baked = bake_car(code, path.read_bytes(), digest, source_mode=False)
+        data = path.read_bytes()
+        if textured and digest is not None and code.startswith("FM4_"):
+            if (
+                relative != f"public/{FM4_GAME}/previews/{path.name}"
+                or code != "FM4_" + path.stem.upper()
+            ):
+                raise ValueError(
+                    f"{code}: shared Forza model path differs from its identity"
+                )
+            baked = bake_pinned_preview(path.stem, data, digest)
+        else:
+            baked = bake_car(code, data, digest, source_mode=False)
         baked["source"]["glb"] = relative
         # Validation is complete before reducing the worker result. Textured rows use
         # their GLB directly; sending unused compact geometry through the pool wastes memory.

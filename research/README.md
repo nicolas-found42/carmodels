@@ -6,6 +6,7 @@ single list of what is not yet established; update it when a note closes or open
 
 | Note | Holds |
 | --- | --- |
+| [`forza-4.md`](forza-4.md) | Two-disc extraction, 526 static models, stock wheel assembly, native texture and paint inputs, and showroom reproduction |
 | `similar-projects-2026-10-21.md` | Twelve primary-source comparisons of recovered-model museums, racing engines, native car editors and asset converters; strengths, weaknesses, upstream relationships and lessons for this showroom |
 | `gran-turismo-4-model-fidelity.md` | Automatic modern dealership remaster with unchanged source reference, native-normal/seam-aware geometry, evidence-based real-car corrections, conservative missing-reference refinement and failed-part fallback |
 | `gif-rounded-corners-2026-10-20.md` | Blurred rounded corners on README GIFs: GIF89a 1-bit transparency, Pillow encoder limits, GitHub theme-image methods, and the adopted dual pre-matted GIF swap |
@@ -50,6 +51,8 @@ single list of what is not yet established; update it when a note closes or open
 | `community-github-stackoverflow.md`, `community-reddit-youtube.md` | Community leads for PS2 model and texture recovery; leads, not evidence |
 
 ## Open items
+
+- Forza Motorsport 4 has 526 static models across 503 native identities. Alternate kits, lower LODs, animation and damage remain in the native resources. The Warthog's original tread, runtime material composition and independent pixel comparisons for decoded textures remain open. See [the disc extraction and showroom notes](forza-4.md).
 
 - GT1 enhanced-model trial: the separate RX-7 comparison is implemented; visual acceptance, refinement tuning and broader coverage remain open. See [the preservation research](gran-turismo-preserving-model-improvements-2026-10-16.md).
 - GT4-guided GT1 upgrades: the full-family lexical candidate ledger and separately attributed RX-7 Type R '91 counterpart study are implemented. Identity/region/equipment verification, compatible-region approval and hybrid geometry/artwork transfer remain open. See [the upgrade workflow](gran-turismo-gt4-guided-upgrades-2026-10-16.md).

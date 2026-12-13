@@ -676,7 +676,7 @@ async function select(c) {
   const sample = c.paint ? c.paint.rgb : [90, 90, 90];
   $('paint-swatch').style.background = `rgb(${sample[0]},${sample[1]},${sample[2]})`;
   $('paint-rgb').textContent = c.paint ? `#${sample.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()}` : 'No sample';
-  $('paint-caveat').textContent = isNativePackage(c)?'Native textures have not been converted for display.':c.game==='gran-turismo'?'Embedded native colour sets are available from the colour selector when retained in this model. Factory names appear only for verified colour-ID matches. Game shading remains unverified.':c.game==='midnight-club-los-angeles'?'Static stock-index assembly with recovered ambient paint choices where retained. Player paint channels, finishes and native shader passes remain unresolved.':c.game==='gran-turismo-4'?'Recovered factory presets apply native material and texture-palette patches when retained in this model. Cross-car paint channels, reflections and game shading remain unresolved.':c.game==='midnight-club-3-remix'?'Recovered customization RGB values are available for proven direct paint shaders. Composite panels, active factory defaults, additional channels and native finishes remain unresolved.':c.paint ? 'Approximate colour sampled from decoded menu-icon pixels; it does not identify the car’s real paint.' : c.model.schema===2?'Embedded source textures are shown. Retail paint names and additional colour sets have not been decoded into the catalog.':'No usable icon colour sample. The illustration uses neutral grey.';
+  $('paint-caveat').textContent = isNativePackage(c)?'Native textures have not been converted for display.':c.game==='forza-4'?'The model uses the materials available in this static conversion.':c.game==='gran-turismo'?'Embedded native colour sets are available from the colour selector when retained in this model. Factory names appear only for verified colour-ID matches. Game shading remains unverified.':c.game==='midnight-club-los-angeles'?'Static stock-index assembly with recovered ambient paint choices where retained. Player paint channels, finishes and native shader passes remain unresolved.':c.game==='gran-turismo-4'?'Recovered factory presets apply native material and texture-palette patches when retained in this model. Cross-car paint channels, reflections and game shading remain unresolved.':c.game==='midnight-club-3-remix'?'Recovered customization RGB values are available for proven direct paint shaders. Composite panels, active factory defaults, additional channels and native finishes remain unresolved.':c.paint ? 'Approximate colour sampled from decoded menu-icon pixels; it does not identify the car’s real paint.' : c.model.schema===2?'Embedded source textures are shown. Retail paint names and additional colour sets have not been decoded into the catalog.':'No usable icon colour sample. The illustration uses neutral grey.';
   $('livery-codes').replaceChildren(...(c.liveries || []).map(l => {
     const el = document.createElement('span');
     el.className = 'livery-code';
@@ -798,13 +798,14 @@ function setView(view) {
   const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
   const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
   let distance = sphere.radius / Math.sin(Math.min(vertical, horizontal)) * 1.12;
-  const nativeZForward = ['midnight-club-3-remix', 'gran-turismo-4', 'midnight-club-los-angeles'].includes(current?.game);
+  const nativeZForward = ['forza-4', 'midnight-club-3-remix', 'gran-turismo-4', 'midnight-club-los-angeles'].includes(current?.game);
   const direction = view === 'side' ? new THREE.Vector3(nativeZForward ? 1 : 0, 0.08, nativeZForward ? 0 : 1) :
     view === 'front' ? new THREE.Vector3(nativeZForward ? 0 : 1, 0.08, nativeZForward ? -1 : 0) :
-    view === 'top' ? new THREE.Vector3(0.01, 1, 0) : new THREE.Vector3(1, 0.45, 1);
-  // Fit the actual GT4 bounds in the chosen view. A bounding sphere wastes
+    view === 'top' ? new THREE.Vector3(0.01, 1, 0) :
+    new THREE.Vector3(1, 0.45, current?.game === 'forza-4' ? -1 : 1);
+  // Fit the actual GT4 and FM4 bounds in the chosen view. A bounding sphere wastes
   // most of a low, long car's viewport, hiding the detail being inspected.
-  if(current?.game==='gran-turismo-4') {
+  if(["gran-turismo-4","forza-4"].includes(current?.game)) {
     const forward=direction.clone().normalize(),right=new THREE.Vector3().crossVectors(camera.up,forward).normalize(),up=new THREE.Vector3().crossVectors(forward,right);
     distance=0;
     for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]) {

@@ -263,6 +263,28 @@ MCLA profile v2 retains native submodel bone bindings, restores joint orientatio
 
 The S7 preview also carries a source-pinned divider-profile reconstruction in its GLB `preview_geometry_repairs`. Native model/attachment frames stay unchanged; only ten divider components of one skirt primitive are thinned, with before/after measurements recorded. The original native geometry remains in its ZIP. This documented preview cleanup is separate from recovered game deformation or shader behavior.
 
+## Forza Motorsport 4
+
+The local Forza showroom reads `public/forza-4/index.json` and the converted
+GLBs under `public/forza-4/previews/`. See
+[the extraction notes](../../research/forza-4.md) for source inputs and conversion
+limits. After generating that index and its previews, register and build both
+views from the repository root.
+
+```sh
+python3 tools/import_forza.py
+python3 tools/build_model_catalog.py
+python3 tools/build_dealership.py
+python3 tools/build_game_paints.py
+```
+
+Open either library and select **Forza Motorsport 4**. The dealership shares
+each source GLB by SHA-256 until an independent file is prepared under
+`models/FM4_<CODE>.glb`. Run `python3 tools/import_forza.py --upgrade-unedited`
+after regenerating a source edition. This updates shared source pins and
+prepared copies whose bytes still match the prior edition. Edited geometry and
+custom dealership metadata are preserved.
+
 ## Native game colours
 
 Both showcases use recovered native presets and a searchable game-colour library.

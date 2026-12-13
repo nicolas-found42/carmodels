@@ -93,20 +93,31 @@ for(const c of gtCars){
   assert.equal(c.speed,null);assert.equal(gameId(c),'gran-turismo');
 }
 assert.equal(gameId(compactCars[0]),'ford-racing-2');
+const forza=structuredClone(cars[0]);
+Object.assign(forza,{game:'forza-4',gameLabel:'Forza Motorsport 4',code:'FM4_TES_MODEL_11',
+  sourceCode:'TES_Model_11',sourceVariant:'stock',bodyStyle:'unknown',name:'Model Test',year:2011,
+  agility:null,accel:null,speed:null,weight:null,bhp:null,kg:null});
+forza.model.source.glb='public/forza-4/previews/TES_Model_11.glb';
+assert.equal(validateCars([forza]).length,1);
+assert.equal(resolveCarAlias([forza],'forza-4/TES_Model_11','code'),forza);
+assert.equal(dealershipDownload(forza).href,'./public/forza-4/previews/TES_Model_11.glb');
+assert(createCarSearch('2011 model test')(forza));
+assert.match(sourcePage,/'forza-4':'Forza Motorsport 4'/);
 assert.doesNotMatch(dealershipPage,/<option value="(?:base|addon)">/);
 assert.doesNotMatch(sourcePage,/'redline':'Redline'/);
 assert(matchesVariant({sourceVariant:'night'},'night'));
 assert(!matchesVariant({sourceVariant:'day'},'night'));
 assert(matchesVariant({sourceCollection:'arcade'},'arcade'));
 // Frozen name/year cases and negative controls; all complete IDs remain discoverable.
+const earlierCatalog=cars.filter(c=>c.game!=='forza-4');
 for (const query of ['mustang 1968', '1968 mustang', '  MUSTANG   1968  ', 'mustang, 1968', 'ｍｕｓｔａｎｇ 1968']) {
-  assert.deepEqual(cars.filter(createCarSearch(query)).map(c=>c.code), ['MUSTANG_68','MUSTANG_68B'], query);
+  assert.deepEqual(earlierCatalog.filter(createCarSearch(query)).map(c=>c.code), ['MUSTANG_68','MUSTANG_68B'], query);
 }
-for (const query of ['mustang 1967', 'not-a-real-car-xyz', '1968 lightning'])assert.equal(cars.filter(createCarSearch(query)).length,0,query);
-assert.equal(cars.filter(c=>c.game!=='midnight-club-los-angeles').filter(createCarSearch('mustang')).length,10);
+for (const query of ['mustang 1967', 'not-a-real-car-xyz', '1968 lightning'])assert.equal(earlierCatalog.filter(createCarSearch(query)).length,0,query);
+assert.equal(earlierCatalog.filter(c=>c.game!=='midnight-club-los-angeles').filter(createCarSearch('mustang')).length,10);
 assert(cars.filter(createCarSearch('mustang')).some(c=>c.game==='midnight-club-los-angeles'),'newMCLA names participate in search');
 assert.equal(cars.filter(createCarSearch('')).length,cars.length);
-assert.equal(cars.filter(createCarSearch('f 150')).length,3);
+assert.equal(earlierCatalog.filter(createCarSearch('f 150')).length,3);
 for(const car of cars)assert(cars.filter(createCarSearch(car.code)).some(c=>c.code===car.code),car.code);
 assert.equal(createCarSearch('!!!')(cars[0]),false,'punctuation-only input must not match every car');
 assert(createCarSearch('_')({name:'test',code:'GT_TEST',year:null}),'literal identifier punctuation remains searchable');

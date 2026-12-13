@@ -166,6 +166,8 @@ SHOWCASE = {
 
 # Keep whole-corpus and captured/private-input checks out of routine tooling runs.
 FULL_ONLY = {
+    "forza_discs",
+    "forza_catalog",
     "gt_models",
     "gt_extraction",
     "mc3_tire_alpha_native",
@@ -196,6 +198,7 @@ FULL_ONLY = {
 }
 
 GAMES = {
+    "forza-4": ("test_forza", "test_import_forza", "forza_", "test_xdvdfs"),
     "gran-turismo": (
         "test_gt_",
         "test_import_gt_",
@@ -664,9 +667,24 @@ def registry():
         "test_import_mcla_catalog",
         "test_import_mcla_dealership",
         "test_mcla_preview_experiments",
+        "test_forza_discs",
+        "test_forza_zip",
+        "test_forza_names",
+        "test_forza_texture",
+        "test_forza_wheels",
+        "test_import_forza",
+        "test_forza",
         "test_line_coverage",
     ]
     checks += [{"name": n, "command": ["python3", f"tools/{n}.py"]} for n in names]
+    for name, module in (("forza_discs", "forza_discs"), ("forza_catalog", "forza")):
+        checks.append(
+            {
+                "name": name,
+                "command": ["python3", f"tools/{module}.py", "--check"],
+                "availability": ["python3", "tools/forza_discs.py", "--available"],
+            }
+        )
     # Full source-disc rederivation is a serial barrier; the offline test above is read-only.
     checks.append(
         {
